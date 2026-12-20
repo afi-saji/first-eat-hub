@@ -1095,6 +1095,19 @@ const server = http.createServer(async (req, res) => {
     return serveFile(req, res, target, target.endsWith('.html') ? 'no-cache' : 'public, max-age=300');
   } catch (error) { console.error(error); if (!res.headersSent) send(res, error.status || 500, { error: error.status ? error.message : 'Server error. Please try again.' }); else res.destroy(); }
 });
-server.listen(PORT, HOST, () => console.log(`First Eat is running at http://${HOST}:${PORT}`));
-const stop = () => { server.close(() => { pool.end().finally(() => process.exit(0)); }); setTimeout(() => process.exit(0), 5000).unref(); };
-process.on('SIGINT', stop); process.on('SIGTERM', stop);
+if (require.main === module) {
+  server.listen(PORT, HOST, () => console.log(`First Eat is running at http://${HOST}:${PORT}`));
+  const stop = () => { server.close(() => { pool.end().finally(() => process.exit(0)); }); setTimeout(() => process.exit(0), 5000).unref(); };
+  process.on('SIGINT', stop); process.on('SIGTERM', stop);
+}
+module.exports = async (req, res) => {
+  try {
+    if (process.env.DATABASE_URL) await ensureSchema();
+    const url = new URL(req.url, 'http://localhost');
+    const pathname = decodeURIComponent(url.pathname);
+    return await api(req, res, pathname, url);
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) send(res, error.status || 500, { error: error.status ? error.message : 'Server error. Please try again.' });
+  }
+};
