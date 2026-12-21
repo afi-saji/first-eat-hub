@@ -93,9 +93,7 @@
     const offersBox = r.offers.length ? h('div', { class: 'panel offers-panel' }, h('h3', { style: 'margin:0 0 6px' }, '🏷 Offers'), h('div', { class: 'offers-strip' }, r.offers.map(o => h('span', { class: 'pill offer' }, o.label))), h('p', { class: 'muted small', style: 'margin:6px 0 0' }, 'Offers are applied automatically in your basket when you qualify.')) : null;
     async function add(m) {
       if (!r.openNow && !canPreorder) return toast(r.online ? `${r.name} is closed right now (${r.todayHours}).` : `${r.name} is not taking orders right now.`, 'err');
-      if (hasChoices(m)) return openOptions(m);
-      if (!(await startBasket())) return;
-      addLine(m, { variation: '', options: [] }, 1);
+      return openOptions(m);
     }
     async function startBasket() {
       if (other && !(await FE.confirm(`Your basket has items from ${other.restaurantName}. Start a new basket with ${r.name}?`, { ok: 'Start new basket' }))) return false;
@@ -109,9 +107,156 @@
       e.qty += qty; cart.items[sig] = e; save(); drawCart();
     }
 
-    /* Just Eat style pop-up to choose a variation (size) and options (extras) for a dish or deal. */
+    const slots = r.slots || [], canPreorder = r.online && !r.paused && slots.length > 0, canOrder = r.openNow || canPreorder;
+    let step = 'basket', form = { name: profile?.name || '', phone: profile?.phone || '', address: profile?.address || '', postcode: profile?.postcode || store.get('fe_postcode', ''), notes: '', courier: '', pay: 'Cash', when: r.openNow ? 'asap' : 'later', slot: r.openNow ? '' : (slots[0]?.value || '') }, busy = false, err = '', promo = null, promoMsg = '', shownFee = 0;
+    const r2 = n => Math.round(n * 100) / 100;
+    function feeForPostcode(pc) {
+      const n = String(pc || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), full = /^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/.exec(n), o = full ? full[1] : (/^[A-Z]{1,2}\d[A-Z\d]?$/.test(n) ? n : null), fees = r.areaFees || {};
+      if (!o) return r.deliveryFee;
+      const k = [o, o.replace(/\d.*$/, '')].find(x => fees[x] != null);
+      return k ? Number(fees[k]) : r.deliveryFee;
+    }
+
+    /* Separate direct-order modal: does NOT touch or clear the basket. */
+    function openDirectOrder(m, sel, qty) {
+      const unit = r2(unitOf(m, sel));
+      const subtotal = r2(unit * qty);
+      const d = {
+        type: r.service === 'Collection' ? 'Collection' : (r.service === 'Delivery' ? 'Delivery' : cart.type),
+        name: form.name || '',
+        phone: form.phone || '',
+        address: form.address || '',
+        postcode: form.postcode || store.get('fe_postcode', ''),
+        notes: form.notes || '',
+        pay: form.pay || 'Cash',
+        busy: false,
+        err: ''
+      };
+
+      const overlay = h('div', { class: 'optmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Direct order - ' + m.name });
+      const box = h('div', { class: 'optbox' });
+      const body = h('div', { class: 'optbody' });
+      const foot = h('div', { class: 'optfoot' });
+
+      const close = () => {
+        overlay.remove();
+        document.removeEventListener('keydown', onKey);
+        document.body.classList.remove('noscroll');
+      };
+      const onKey = e => { if (e.key === 'Escape') close(); };
+      overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+
+      const details = FE.lineDetails({ variation: sel.variation, options: sel.options });
+
+      async function submitDirect(e) {
+        e.preventDefault();
+        if (d.busy) return;
+        d.busy = true; d.err = ''; draw();
+        const fee = d.type === 'Delivery' ? feeForPostcode(d.postcode) : 0;
+        const bag = r.bagFee > 0 && (r.bagFeeFor === 'Any' || r.bagFeeFor === d.type) ? r.bagFee : 0;
+        const total = r2(subtotal + fee + bag);
+        try {
+          const res = await api('api/orders', {
+            method: 'POST',
+            token,
+            body: {
+              restaurantId: r.id,
+              orderType: d.type,
+              customerName: d.name,
+              phone: d.phone,
+              address: d.address,
+              postcode: d.postcode,
+              notes: d.notes,
+              paymentMethod: d.pay,
+              scheduledFor: '',
+              promoCode: '',
+              items: [{
+                menuItemId: m.id,
+                quantity: qty,
+                variation: sel.variation || '',
+                options: sel.options || []
+              }]
+            }
+          });
+          const mine = store.get('fe_orders', {});
+          mine[res.orderId] = d.phone;
+          store.set('fe_orders', mine);
+          store.set('fe_new_order', res.orderId);
+          if (d.postcode) store.set('fe_postcode', d.postcode);
+          form.name = d.name; form.phone = d.phone; form.address = d.address; form.postcode = d.postcode; form.pay = d.pay;
+          close();
+          const targetHash = '#/order/' + res.orderId;
+          if (typeof window.showOrderPopup === 'function') {
+            window.showOrderPopup({
+              orderId: res.orderId,
+              restaurantName: r.name,
+              eta: r.time || '30–45 min',
+              total: res.total ?? total,
+              trackHref: targetHash,
+            });
+          } else {
+            location.hash = targetHash;
+          }
+        } catch (ex) {
+          d.err = ex.message;
+          d.busy = false;
+          draw();
+        }
+      }
+
+      function draw() {
+        const fee = d.type === 'Delivery' ? feeForPostcode(d.postcode) : 0;
+        const bag = r.bagFee > 0 && (r.bagFeeFor === 'Any' || r.bagFeeFor === d.type) ? r.bagFee : 0;
+        const total = r2(subtotal + fee + bag);
+
+        const hero = h('div', { class: 'opthero' },
+          m.photo ? h('img', { src: m.photo, alt: m.name }) : null,
+          h('button', { class: 'optx', type: 'button', 'aria-label': 'Close', onclick: close }, '×')
+        );
+
+        const summary = h('div', { class: 'optmeta' },
+          h('h2', null, 'Direct Order · ' + m.name),
+          h('div', { class: 'muted small' }, `${qty} × ${money(unit)}` + (details ? ' · ' + details : '')),
+          h('div', { class: 'optprice', style: 'margin-top:6px' }, 'Total: ' + money(total))
+        );
+
+        const formEl = h('form', { id: 'directOrderForm', class: 'optsec', onsubmit: submitDirect },
+          r.service === 'Both' ? h('div', { class: 'mode', style: 'margin-bottom:10px' },
+            ['Delivery', 'Collection'].map(tp => h('button', {
+              type: 'button',
+              class: d.type === tp ? 'on' : '',
+              onclick: () => { d.type = tp; draw(); }
+            }, tp))
+          ) : null,
+          h('label', { class: 'f' }, 'Full name', h('input', { required: true, value: d.name, oninput: ev => { d.name = ev.target.value; } })),
+          h('label', { class: 'f' }, 'Phone number', h('input', { required: true, type: 'tel', value: d.phone, oninput: ev => { d.phone = ev.target.value; } })),
+          d.type === 'Delivery' ? h('label', { class: 'f' }, 'Address', h('input', { required: true, value: d.address, oninput: ev => { d.address = ev.target.value; } })) : null,
+          d.type === 'Delivery' ? h('label', { class: 'f' }, 'Postcode', h('input', { required: true, value: d.postcode, oninput: ev => { d.postcode = ev.target.value; } })) : null,
+          h('label', { class: 'f' }, 'Payment', h('select', { value: d.pay, onchange: ev => { d.pay = ev.target.value; } },
+            h('option', { value: 'Cash' }, 'Cash'),
+            h('option', { value: 'Card' }, 'Card')
+          )),
+          h('label', { class: 'f' }, 'Notes (optional)', h('textarea', { rows: 2, oninput: ev => { d.notes = ev.target.value; } }, d.notes)),
+          d.err ? errBox(d.err) : null
+        );
+
+        body.replaceChildren(hero, summary, formEl);
+        foot.replaceChildren(
+          h('button', { class: 'btn secondary', type: 'button', onclick: close }, 'Back'),
+          h('button', { class: 'btn', type: 'submit', form: 'directOrderForm', disabled: d.busy }, d.busy ? 'Placing…' : ('Order now · ' + money(total)))
+        );
+      }
+
+      box.append(body, foot);
+      overlay.append(box);
+      document.body.append(overlay);
+      document.body.classList.add('noscroll');
+      document.addEventListener('keydown', onKey);
+      draw();
+    }
+
+    /* Just Eat style pop-up with both Basket and Direct Order now options. */
     async function openOptions(m) {
-      if (!(await startBasket())) return;
       const sel = { variation: '', picks: {} }, state = { qty: 1 };
       (m.optionGroups || []).forEach(g => { sel.picks[g.name] = []; });
       const overlay = h('div', { class: 'optmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': m.name });
@@ -206,6 +351,7 @@
         body.scrollTop = sc;
 
         const miss = missing(), total = r2(unitOf(m, entry()) * state.qty);
+        const cantAdd = !!miss || ((m.variations || []).length > 0 && !sel.variation);
         foot.replaceChildren(
           h('div', { class: 'qty' },
             h('button', { type: 'button', 'aria-label': 'One less', disabled: state.qty <= 1, onclick: () => { state.qty--; draw(); } }, '−'),
@@ -213,11 +359,25 @@
             h('button', { type: 'button', 'aria-label': 'One more', disabled: state.qty >= 30, onclick: () => { state.qty++; draw(); } }, '+')
           ),
           h('button', {
+            class: 'btn secondary',
+            type: 'button',
+            disabled: cantAdd,
+            onclick: async () => {
+              if (!(await startBasket())) return;
+              addLine(m, entry(), state.qty);
+              close();
+            }
+          }, miss || ('Basket ' + money(total))),
+          h('button', {
             class: 'btn',
             type: 'button',
-            disabled: !!miss || ((m.variations || []).length > 0 && !sel.variation),
-            onclick: () => { addLine(m, entry(), state.qty); close(); }
-          }, miss || ('Add ' + money(total)))
+            disabled: cantAdd,
+            onclick: () => {
+              const chosen = entry(), q = state.qty;
+              close();
+              openDirectOrder(m, chosen, q);
+            }
+          }, 'Order now')
         );
       }
 
@@ -230,15 +390,6 @@
     }
 
     function change(mid, d) { const e = cart.items[mid]; if (!e) return; e.qty += d; if (e.qty <= 0) delete cart.items[mid]; if (!Object.keys(cart.items).length) { cart.restaurantId = null; if (step === 'checkout') { step = 'basket'; drawLeft(); } } save(); drawCart(); }
-    const slots = r.slots || [], canPreorder = r.online && !r.paused && slots.length > 0, canOrder = r.openNow || canPreorder;
-    let step = 'basket', form = { name: profile?.name || '', phone: profile?.phone || '', address: profile?.address || '', postcode: profile?.postcode || store.get('fe_postcode', ''), notes: '', courier: '', pay: 'Cash', when: r.openNow ? 'asap' : 'later', slot: r.openNow ? '' : (slots[0]?.value || '') }, busy = false, err = '', promo = null, promoMsg = '', shownFee = 0;
-    const r2 = n => Math.round(n * 100) / 100;
-    function feeForPostcode(pc) {
-      const n = String(pc || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), full = /^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/.exec(n), o = full ? full[1] : (/^[A-Z]{1,2}\d[A-Z\d]?$/.test(n) ? n : null), fees = r.areaFees || {};
-      if (!o) return r.deliveryFee;
-      const k = [o, o.replace(/\d.*$/, '')].find(x => fees[x] != null);
-      return k ? Number(fees[k]) : r.deliveryFee;
-    }
     function pickOffer(subtotal, fee) {
       let best = null;
       for (const o of r.offers) {
