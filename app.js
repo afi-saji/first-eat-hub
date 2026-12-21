@@ -221,11 +221,25 @@
       if (form.when === 'later' && !form.slot) { err = 'Choose a time for your order.'; drawCart(); return; }
       busy = true; err = ''; drawCart();
       const notes = [form.notes.trim(), cart.type === 'Delivery' && form.courier.trim() ? 'Courier: ' + form.courier.trim() : ''].filter(Boolean).join(' | ').slice(0, 300);
+      const t = totals();
       try {
-        const res = await api('api/orders', { method: 'POST', token, body: { restaurantId: r.id, orderType: cart.type, customerName: form.name, phone: form.phone, address: form.address, postcode: form.postcode, notes, paymentMethod: form.pay, scheduledFor: form.when === 'later' ? form.slot : '', promoCode: (promo && totals().discount > 0) ? promo.code : '', items: Object.entries(cart.items).map(([k, e]) => ({ menuItemId: entryMid(k, e), quantity: e.qty, variation: e.variation || '', options: e.options || [] })) } });
+        const res = await api('api/orders', { method: 'POST', token, body: { restaurantId: r.id, orderType: cart.type, customerName: form.name, phone: form.phone, address: form.address, postcode: form.postcode, notes, paymentMethod: form.pay, scheduledFor: form.when === 'later' ? form.slot : '', promoCode: (promo && t.discount > 0) ? promo.code : '', items: Object.entries(cart.items).map(([k, e]) => ({ menuItemId: entryMid(k, e), quantity: e.qty, variation: e.variation || '', options: e.options || [] })) } });
         const mine = store.get('fe_orders', {}); mine[res.orderId] = form.phone; store.set('fe_orders', mine); store.set('fe_new_order', res.orderId);
         if (form.postcode) store.set('fe_postcode', form.postcode);
-        cart = { restaurantId: null, restaurantName: '', type: cart.type, items: {} }; save(); location.hash = '#/order/' + res.orderId;
+        cart = { restaurantId: null, restaurantName: '', type: cart.type, items: {} }; save();
+        busy = false;
+        const targetHash = '#/order/' + res.orderId;
+        if (typeof window.showOrderPopup === 'function') {
+          window.showOrderPopup({
+            orderId: res.orderId,
+            restaurantName: r.name,
+            eta: form.when === 'later' && form.slot ? fmtSlot(form.slot) : (r.time || '30–45 min'),
+            total: res.total ?? t.total,
+            trackHref: targetHash,
+          });
+        } else {
+          location.hash = targetHash;
+        }
       } catch (ex) { err = ex.message; busy = false; drawCart(); }
     }
     /* Checkout page, laid out like Just Eat: details, address, time, payment, notes; summary on the right. */
