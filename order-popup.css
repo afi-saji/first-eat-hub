@@ -1,3 +1,4 @@
+/* Order confirmation popup (Just Eat style) */
 .je-modal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .je-modal[hidden] { display: none; }
 .je-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); }
@@ -12,3 +13,154 @@
 .je-btn-primary, .je-btn-secondary { flex: 1; padding: 12px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .je-btn-primary { background: #f97316; color: #fff; border: 0; }
 .je-btn-secondary { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+
+/* Item / deal options popup (Just Eat style) */
+.optmodal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.58);
+}
+
+.optbox {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.optbody {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.opthero {
+  position: relative;
+  background: #f8fafc;
+}
+
+.opthero img {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+}
+
+.optx {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+}
+
+.optmeta {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.optmeta h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: #0f172a;
+}
+
+.optprice {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 6px;
+}
+
+.optsec {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.opthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.req {
+  background: #0f172a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.opt {
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.optrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f8fafc;
+  cursor: pointer;
+}
+
+.optrow:last-child {
+  border-bottom: 0;
+}
+
+.optrow.dis {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.optrow .on {
+  flex: 1;
+  color: #0f172a;
+}
+
+.optrow .op {
+  font-weight: 600;
+  color: #334155;
+}
+
+.optfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+}
+
+.optfoot .btn {
+  flex: 1;
+  background: #f97316;
+  color: #fff;
+}
