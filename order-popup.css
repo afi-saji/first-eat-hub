@@ -1,18 +1,124 @@
 /* Order confirmation popup (Just Eat style) */
-.je-modal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
-.je-modal[hidden] { display: none; }
-.je-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); }
-.je-modal-card { position: relative; z-index: 1; width: 100%; max-width: 420px; background: #fff; border-radius: 16px; padding: 28px 24px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2); font-family: system-ui, sans-serif; }
-.je-modal-close { position: absolute; top: 12px; right: 14px; border: 0; background: transparent; font-size: 20px; cursor: pointer; color: #64748b; }
-.je-badge { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; }
-.je-modal-card h2 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
-.je-sub { margin: 0 0 18px; font-size: 14px; color: #475569; }
-.je-summary-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; text-align: left; }
-.je-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: #334155; }
-.je-actions { display: flex; gap: 10px; }
-.je-btn-primary, .je-btn-secondary { flex: 1; padding: 12px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-.je-btn-primary { background: #f97316; color: #fff; border: 0; }
-.je-btn-secondary { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+.je-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.je-modal[hidden] {
+  display: none;
+}
+
+.je-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.je-modal-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.je-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 0;
+  background: #f3f4f6;
+  font-size: 20px;
+  cursor: pointer;
+  color: #111827;
+}
+
+.je-badge {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #fff7ed;
+  color: #ea580c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.je-modal-card h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: #0f172a;
+}
+
+.je-sub {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.je-summary-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.je-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+  color: #334155;
+}
+
+.je-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.je-btn-primary,
+.je-btn-secondary {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.je-btn-primary {
+  background: #f97316;
+  color: #fff;
+  border: 0;
+}
+
+.je-btn-secondary {
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
 
 /* Item / deal options popup (Just Eat style) */
 .optmodal {
@@ -33,7 +139,7 @@
   display: flex;
   flex-direction: column;
   background: #fff;
-  border-radius: 18px;
+  border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
   font-family: system-ui, -apple-system, sans-serif;
@@ -46,34 +152,38 @@
 
 .opthero {
   position: relative;
-  background: #f8fafc;
+  padding: 18px 18px 8px;
+  background: #fff;
 }
 
 .opthero img {
   display: block;
   width: 100%;
-  height: 240px;
-  object-fit: cover;
+  height: 245px;
+  object-fit: contain;
+  border: 1px solid #f1f5f9;
+  border-radius: 14px;
+  background: #fff;
 }
 
 .optx {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 38px;
-  height: 38px;
+  top: 28px;
+  right: 28px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   border: 0;
-  background: rgba(255, 255, 255, 0.95);
-  color: #0f172a;
+  background: #f3f4f6;
+  color: #111827;
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 .optmeta {
-  padding: 18px 20px 14px;
+  padding: 14px 20px 14px;
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -104,7 +214,7 @@
 }
 
 .req {
-  background: #0f172a;
+  background: #111827;
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -159,8 +269,25 @@
   border-top: 1px solid #e2e8f0;
 }
 
+.optfoot .qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+}
+
 .optfoot .btn {
   flex: 1;
+  border-radius: 999px;
+  padding: 12px 22px;
   background: #f97316;
   color: #fff;
+}
+
+.optfoot .btn:disabled {
+  background: #f5f3f0;
+  color: #b5afa8;
 }
