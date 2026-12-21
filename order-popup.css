@@ -1,8 +1,226 @@
-/* Order confirmation popup (Just Eat style) */
-.je-modal {
+/* Item / deal options & Direct Order modal — exact Just Eat look */
+.optmodal {
   position: fixed;
   inset: 0;
   z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(24, 21, 18, 0.52);
+  backdrop-filter: blur(2px);
+}
+
+.optbox {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.optbody {
+  overflow-y: auto;
+  flex: 1;
+  padding: 16px 20px 14px;
+}
+
+.opthero {
+  position: relative;
+  margin-bottom: 14px;
+  border: 1px solid #f1ece6;
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.opthero img {
+  display: block;
+  width: 100%;
+  height: 250px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.optx {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
+  background: #f4f2ef;
+  color: #292524;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.optx:hover {
+  background: #e7e5e4;
+}
+
+.optmeta {
+  padding: 2px 2px 14px;
+  border-bottom: 1px solid #efebe6;
+}
+
+.optmeta h2 {
+  margin: 0 0 6px;
+  font-size: 23px;
+  font-weight: 800;
+  color: #292524;
+}
+
+.optprice {
+  font-size: 16px;
+  font-weight: 700;
+  color: #292524;
+  margin-bottom: 6px;
+}
+
+.optsec {
+  padding: 14px 2px;
+  border-bottom: 1px solid #f5f2ed;
+}
+
+.optsec:last-child {
+  border-bottom: 0;
+}
+
+.opthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.req {
+  background: #1c1917;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.opt {
+  background: #f4f2ef;
+  color: #57534e;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.optrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid #f7f5f2;
+  cursor: pointer;
+}
+
+.optrow:last-child {
+  border-bottom: 0;
+}
+
+.optrow.dis {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.optrow input {
+  width: 19px;
+  height: 19px;
+  accent-color: #f97316;
+  flex: none;
+}
+
+.optrow .on {
+  flex: 1;
+  color: #292524;
+  font-weight: 500;
+}
+
+.optrow .op {
+  font-weight: 700;
+  color: #44403c;
+}
+
+.optfoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: #fff;
+  border-top: 1px solid #efebe6;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.05);
+}
+
+.optfoot .qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px;
+  border: 1px solid #e7e5e4;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.optfoot .qty button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: #292524;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.optfoot .btn.secondary {
+  flex: 1 1 130px;
+  border-radius: 999px;
+  padding: 12px 16px;
+  background: #f5f3f0;
+  color: #292524;
+  border: 0;
+}
+
+.optfoot .btn:not(.secondary) {
+  flex: 1 1 140px;
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: #f97316;
+  color: #fff;
+}
+
+.optfoot .btn:disabled {
+  background: #f5f3f0;
+  color: #b5afa8;
+}
+
+/* Order confirmation modal (matches same rounded card language) */
+.je-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,7 +234,7 @@
 .je-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(24, 21, 18, 0.55);
 }
 
 .je-modal-card {
@@ -25,11 +243,11 @@
   width: 100%;
   max-width: 420px;
   background: #fff;
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 28px 24px 24px;
   text-align: center;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
-  font-family: system-ui, -apple-system, sans-serif;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 .je-modal-close {
@@ -40,10 +258,10 @@
   height: 36px;
   border-radius: 999px;
   border: 0;
-  background: #f3f4f6;
+  background: #f4f2ef;
   font-size: 20px;
   cursor: pointer;
-  color: #111827;
+  color: #292524;
 }
 
 .je-badge {
@@ -63,19 +281,19 @@
 .je-modal-card h2 {
   margin: 0 0 6px;
   font-size: 22px;
-  color: #0f172a;
+  color: #292524;
 }
 
 .je-sub {
   margin: 0 0 18px;
   font-size: 14px;
-  color: #475569;
+  color: #57534e;
 }
 
 .je-summary-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  background: #faf8f6;
+  border: 1px solid #efebe6;
+  border-radius: 14px;
   padding: 12px 14px;
   margin-bottom: 18px;
   text-align: left;
@@ -86,7 +304,7 @@
   justify-content: space-between;
   padding: 6px 0;
   font-size: 14px;
-  color: #334155;
+  color: #292524;
 }
 
 .je-actions {
@@ -100,7 +318,7 @@
   padding: 12px 14px;
   border-radius: 999px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -116,178 +334,6 @@
 
 .je-btn-secondary {
   background: #fff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
-}
-
-/* Item / deal options popup (Just Eat style) */
-.optmodal {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(15, 23, 42, 0.58);
-}
-
-.optbox {
-  width: 100%;
-  max-width: 560px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.optbody {
-  overflow-y: auto;
-  flex: 1;
-}
-
-.opthero {
-  position: relative;
-  padding: 18px 18px 8px;
-  background: #fff;
-}
-
-.opthero img {
-  display: block;
-  width: 100%;
-  height: 245px;
-  object-fit: contain;
-  border: 1px solid #f1f5f9;
-  border-radius: 14px;
-  background: #fff;
-}
-
-.optx {
-  position: absolute;
-  top: 28px;
-  right: 28px;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  border: 0;
-  background: #f3f4f6;
-  color: #111827;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-}
-
-.optmeta {
-  padding: 14px 20px 14px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.optmeta h2 {
-  margin: 0 0 6px;
-  font-size: 22px;
-  color: #0f172a;
-}
-
-.optprice {
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 6px;
-}
-
-.optsec {
-  padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.opthead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.req {
-  background: #111827;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.opt {
-  background: #f1f5f9;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.optrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid #f8fafc;
-  cursor: pointer;
-}
-
-.optrow:last-child {
-  border-bottom: 0;
-}
-
-.optrow.dis {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.optrow .on {
-  flex: 1;
-  color: #0f172a;
-}
-
-.optrow .op {
-  font-weight: 600;
-  color: #334155;
-}
-
-.optfoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
-  background: #fff;
-  border-top: 1px solid #e2e8f0;
-}
-
-.optfoot .qty {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 999px;
-  background: #fff;
-}
-
-.optfoot .btn {
-  flex: 1;
-  border-radius: 999px;
-  padding: 12px 22px;
-  background: #f97316;
-  color: #fff;
-}
-
-.optfoot .btn:disabled {
-  background: #f5f3f0;
-  color: #b5afa8;
+  color: #292524;
+  border: 1px solid #d6d3d1;
 }
