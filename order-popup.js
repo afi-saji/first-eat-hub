@@ -14,7 +14,7 @@
     if (e.key === 'Escape' && !modal.hidden) closePopup();
   });
 
-  window.showOrderPopup = function ({ orderId, restaurantName, eta, total }) {
+  window.showOrderPopup = function ({ orderId, restaurantName, eta, total, trackHref } = {}) {
     const idEl = document.getElementById('je-order-id');
     const nameEl = document.getElementById('je-res-name');
     const etaEl = document.getElementById('je-eta');
@@ -26,7 +26,7 @@
     if (etaEl) etaEl.textContent = eta || '30–45 min';
     if (totalEl) totalEl.textContent = `£${Number(total || 0).toFixed(2)}`;
     if (trackBtn && orderId) {
-      trackBtn.href = `#/track?order=${encodeURIComponent(orderId)}`;
+      trackBtn.href = trackHref || `#/order/${encodeURIComponent(orderId)}`;
     }
     modal.hidden = false;
   };
