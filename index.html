@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="order-popup.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -20,7 +21,30 @@
 </div></header>
 <main id="app" class="wrap" style="padding:0"><p style="padding:20px">Loading First Eat…</p></main>
 <footer class="foot"><div class="wrap">© First Eat · Order delivery &amp; collection from local restaurants · <a href="partner">Restaurant partner login</a></div></footer>
+
+<div id="je-order-modal" class="je-modal" role="dialog" aria-modal="true" aria-labelledby="je-modal-title" hidden>
+  <div class="je-modal-backdrop" data-je-close></div>
+  <div class="je-modal-card">
+    <button type="button" class="je-modal-close" data-je-close aria-label="Close">✕</button>
+    <div class="je-badge">✓</div>
+    <h2 id="je-modal-title">Order sent to <span id="je-res-name">Restaurant</span></h2>
+    <p class="je-sub">Your order is being confirmed. Keep your reference handy to track live updates.</p>
+
+    <div class="je-summary-box">
+      <div class="je-row"><span>Order reference</span><strong id="je-order-id">FE-00000000</strong></div>
+      <div class="je-row"><span>Estimated time</span><strong id="je-eta">30–45 min</strong></div>
+      <div class="je-row"><span>Total</span><strong id="je-total">£0.00</strong></div>
+    </div>
+
+    <div class="je-actions">
+      <a id="je-track-btn" href="#/track" class="je-btn-primary">Track order</a>
+      <button type="button" class="je-btn-secondary" data-je-close>Back to menu</button>
+    </div>
+  </div>
+</div>
+
 <script src="common.js"></script>
 <script src="app.js"></script>
+<script src="order-popup.js"></script>
 </body>
 </html>
