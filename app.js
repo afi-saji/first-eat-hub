@@ -117,6 +117,37 @@
       return k ? Number(fees[k]) : r.deliveryFee;
     }
 
+    /* Fullscreen zoom / magnifying glass modal for dish photos. */
+    function openPhotoZoom(photoUrl, title) {
+      if (!photoUrl) return;
+      const z = h('div', {
+        class: 'zoom-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': title + ' photo zoom',
+        onclick: () => closeZoom()
+      });
+      const closeBtn = h('button', {
+        class: 'zoom-x',
+        type: 'button',
+        'aria-label': 'Close zoom',
+        onclick: e => { e.stopPropagation(); closeZoom(); }
+      }, '×');
+      const img = h('img', {
+        src: photoUrl,
+        alt: title,
+        onclick: e => e.stopPropagation()
+      });
+      const closeZoom = () => {
+        z.remove();
+        document.removeEventListener('keydown', onZoomKey);
+      };
+      const onZoomKey = e => { if (e.key === 'Escape') closeZoom(); };
+      z.append(closeBtn, img);
+      document.body.append(z);
+      document.addEventListener('keydown', onZoomKey);
+    }
+
     /* Separate direct-order modal: does NOT touch or clear the basket. */
     function openDirectOrder(m, sel, qty) {
       const unit = r2(unitOf(m, sel));
@@ -210,7 +241,8 @@
         const total = r2(subtotal + fee + bag);
 
         const hero = h('div', { class: 'opthero' },
-          m.photo ? h('img', { src: m.photo, alt: m.name }) : null,
+          m.photo ? h('img', { src: m.photo, alt: m.name, title: 'Click to zoom', onclick: () => openPhotoZoom(m.photo, m.name) }) : null,
+          m.photo ? h('button', { class: 'zoom-btn', type: 'button', 'aria-label': 'Zoom photo', onclick: () => openPhotoZoom(m.photo, m.name) }, '🔍') : null,
           h('button', { class: 'optx', type: 'button', 'aria-label': 'Close', onclick: close }, '×')
         );
 
@@ -286,7 +318,8 @@
       function draw() {
         const sc = body.scrollTop;
         const hero = h('div', { class: 'opthero' },
-          m.photo ? h('img', { src: m.photo, alt: m.name }) : null,
+          m.photo ? h('img', { src: m.photo, alt: m.name, title: 'Click to zoom', onclick: () => openPhotoZoom(m.photo, m.name) }) : null,
+          m.photo ? h('button', { class: 'zoom-btn', type: 'button', 'aria-label': 'Zoom photo', onclick: () => openPhotoZoom(m.photo, m.name) }, '🔍') : null,
           h('button', { class: 'optx', type: 'button', 'aria-label': 'Close', onclick: close }, '×')
         );
 
