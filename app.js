@@ -108,39 +108,127 @@
       if (e.qty + qty > 30) return toast('You can order up to 30 of the same item.', 'err');
       e.qty += qty; cart.items[sig] = e; save(); drawCart();
     }
-    /* Pop-up to choose a variation (size) and options (extras) for a dish, like Just Eat. */
+
+    /* Just Eat style pop-up to choose a variation (size) and options (extras) for a dish or deal. */
     async function openOptions(m) {
       if (!(await startBasket())) return;
       const sel = { variation: '', picks: {} }, state = { qty: 1 };
       (m.optionGroups || []).forEach(g => { sel.picks[g.name] = []; });
-      const overlay = h('div', { class: 'optmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': m.name }), box = h('div', { class: 'optbox' }), body = h('div', { class: 'optbody' }), foot = h('div', { class: 'optfoot' });
-      const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); document.body.classList.remove('noscroll'); };
+      const overlay = h('div', { class: 'optmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': m.name });
+      const box = h('div', { class: 'optbox' });
+      const body = h('div', { class: 'optbody' });
+      const foot = h('div', { class: 'optfoot' });
+
+      const close = () => {
+        overlay.remove();
+        document.removeEventListener('keydown', onKey);
+        document.body.classList.remove('noscroll');
+      };
       const onKey = e => { if (e.key === 'Escape') close(); };
       overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-      const entry = () => ({ variation: sel.variation, options: (m.optionGroups || []).flatMap(g => sel.picks[g.name].map(c => ({ group: g.name, choice: c }))) });
-      const missing = () => { if ((m.variations || []).length && !sel.variation) return 'Choose a size'; const g = (m.optionGroups || []).find(x => x.required && !sel.picks[x.name].length); return g ? 'Choose an option for ' + g.name : ''; };
+
+      const entry = () => ({
+        variation: sel.variation,
+        options: (m.optionGroups || []).flatMap(g => sel.picks[g.name].map(c => ({ group: g.name, choice: c })))
+      });
+
+      const missing = () => {
+        if ((m.variations || []).length && !sel.variation) return 'Choose a size';
+        const g = (m.optionGroups || []).find(x => x.required && !sel.picks[x.name].length);
+        return g ? 'Choose ' + g.name : '';
+      };
+
       function draw() {
-        const sc = body.scrollTop, sections = [];
-        if ((m.variations || []).length) sections.push(h('section', { class: 'optsec' }, h('div', { class: 'opthead' }, h('b', null, 'Choose a size'), h('span', { class: 'req' }, 'Required')),
-          m.variations.map(v => h('label', { class: 'optrow' }, h('input', { type: 'radio', name: 'variation', checked: sel.variation === v.name, onchange: () => { sel.variation = v.name; draw(); } }), h('span', { class: 'on' }, v.name), h('span', { class: 'op' }, money(varPrice(v)))))));
+        const sc = body.scrollTop;
+        const hero = h('div', { class: 'opthero' },
+          m.photo ? h('img', { src: m.photo, alt: m.name }) : null,
+          h('button', { class: 'optx', type: 'button', 'aria-label': 'Close', onclick: close }, '×')
+        );
+
+        const meta = h('div', { class: 'optmeta' },
+          h('h2', null, m.name),
+          h('div', { class: 'optprice' }, (m.variations || []).length ? 'From ' + money(fromPrice(m)) : money(priceOf(m))),
+          m.description ? h('p', { class: 'muted small', style: 'margin:4px 0 0;white-space:pre-line' }, m.description) : null,
+          m.allergens ? h('div', { class: 'allergen', style: 'margin-top:6px' }, '⚠ Allergens: ' + m.allergens) : null
+        );
+
+        const sections = [];
+        if ((m.variations || []).length) {
+          sections.push(h('section', { class: 'optsec' },
+            h('div', { class: 'opthead' }, h('b', null, 'Choose a size'), h('span', { class: 'req' }, '1 required')),
+            m.variations.map(v => h('label', { class: 'optrow' },
+              h('input', {
+                type: 'radio',
+                name: 'variation',
+                checked: sel.variation === v.name,
+                onchange: () => { sel.variation = v.name; draw(); }
+              }),
+              h('span', { class: 'on' }, v.name),
+              h('span', { class: 'op' }, money(varPrice(v)))
+            ))
+          ));
+        }
+
         (m.optionGroups || []).forEach(g => {
           const picked = sel.picks[g.name], single = g.max === 1;
-          sections.push(h('section', { class: 'optsec' }, h('div', { class: 'opthead' }, h('b', null, g.name), h('span', { class: g.required ? 'req' : 'opt' }, g.required ? 'Required' : 'Optional')), h('div', { class: 'muted small' }, single ? 'Choose 1' : 'Choose up to ' + g.max),
+          sections.push(h('section', { class: 'optsec' },
+            h('div', { class: 'opthead' },
+              h('b', null, g.name),
+              h('span', { class: g.required ? 'req' : 'opt' }, g.required ? (single ? '1 required' : 'Required') : 'Optional')
+            ),
+            h('div', { class: 'muted small' }, single ? 'Choose 1' : 'Choose up to ' + g.max),
             g.choices.map(c => {
               const on = picked.includes(c.name), full = !single && !on && picked.length >= g.max;
-              return h('label', { class: 'optrow' + (full ? ' dis' : '') }, h('input', { type: single ? 'radio' : 'checkbox', name: 'g_' + g.name, checked: on, disabled: full,
-                onclick: single ? (() => { if (on && !g.required) { sel.picks[g.name] = []; } else sel.picks[g.name] = [c.name]; draw(); }) : undefined,
-                onchange: single ? undefined : (e => { sel.picks[g.name] = e.target.checked ? [...picked, c.name] : picked.filter(x => x !== c.name); draw(); }) }), h('span', { class: 'on' }, c.name), h('span', { class: 'op' }, c.price > 0 ? '+' + money(c.price) : ''));
-            })));
+              return h('label', { class: 'optrow' + (full ? ' dis' : '') },
+                h('input', {
+                  type: single ? 'radio' : 'checkbox',
+                  name: 'g_' + g.name,
+                  checked: on,
+                  disabled: full,
+                  onclick: single ? (() => {
+                    if (on && !g.required) sel.picks[g.name] = [];
+                    else sel.picks[g.name] = [c.name];
+                    draw();
+                  }) : undefined,
+                  onchange: single ? undefined : (e => {
+                    sel.picks[g.name] = e.target.checked ? [...picked, c.name] : picked.filter(x => x !== c.name);
+                    draw();
+                  })
+                }),
+                h('span', { class: 'on' }, c.name),
+                h('span', { class: 'op' }, c.price > 0 ? '+' + money(c.price) : '')
+              );
+            })
+          ));
         });
-        body.replaceChildren(h('div', { class: 'opttop' }, h('div', null, h('h2', { style: 'margin:0' }, m.name), m.description ? h('p', { class: 'muted small', style: 'margin:4px 0 0' }, m.description) : null), h('button', { class: 'optx', type: 'button', 'aria-label': 'Close', onclick: close }, '×')), ...sections);
+
+        body.replaceChildren(hero, meta, ...sections);
         body.scrollTop = sc;
+
         const miss = missing(), total = r2(unitOf(m, entry()) * state.qty);
-        foot.replaceChildren(h('div', { class: 'qty' }, h('button', { type: 'button', 'aria-label': 'One less', disabled: state.qty <= 1, onclick: () => { state.qty--; draw(); } }, '−'), h('b', null, state.qty), h('button', { type: 'button', 'aria-label': 'One more', disabled: state.qty >= 30, onclick: () => { state.qty++; draw(); } }, '+')),
-          h('button', { class: 'btn', type: 'button', disabled: !!miss || (!(m.variations || []).length ? false : !sel.variation), onclick: () => { addLine(m, entry(), state.qty); close(); } }, miss || ('Add to basket · ' + money(total))));
+        foot.replaceChildren(
+          h('div', { class: 'qty' },
+            h('button', { type: 'button', 'aria-label': 'One less', disabled: state.qty <= 1, onclick: () => { state.qty--; draw(); } }, '−'),
+            h('b', null, state.qty),
+            h('button', { type: 'button', 'aria-label': 'One more', disabled: state.qty >= 30, onclick: () => { state.qty++; draw(); } }, '+')
+          ),
+          h('button', {
+            class: 'btn',
+            type: 'button',
+            disabled: !!miss || ((m.variations || []).length > 0 && !sel.variation),
+            onclick: () => { addLine(m, entry(), state.qty); close(); }
+          }, miss || ('Add ' + money(total)))
+        );
       }
-      box.append(body, foot); overlay.append(box); document.body.append(overlay); document.body.classList.add('noscroll'); document.addEventListener('keydown', onKey); draw();
+
+      box.append(body, foot);
+      overlay.append(box);
+      document.body.append(overlay);
+      document.body.classList.add('noscroll');
+      document.addEventListener('keydown', onKey);
+      draw();
     }
+
     function change(mid, d) { const e = cart.items[mid]; if (!e) return; e.qty += d; if (e.qty <= 0) delete cart.items[mid]; if (!Object.keys(cart.items).length) { cart.restaurantId = null; if (step === 'checkout') { step = 'basket'; drawLeft(); } } save(); drawCart(); }
     const slots = r.slots || [], canPreorder = r.online && !r.paused && slots.length > 0, canOrder = r.openNow || canPreorder;
     let step = 'basket', form = { name: profile?.name || '', phone: profile?.phone || '', address: profile?.address || '', postcode: profile?.postcode || store.get('fe_postcode', ''), notes: '', courier: '', pay: 'Cash', when: r.openNow ? 'asap' : 'later', slot: r.openNow ? '' : (slots[0]?.value || '') }, busy = false, err = '', promo = null, promoMsg = '', shownFee = 0;
@@ -180,7 +268,7 @@
       bag: '<svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5-6h12l5 6M5 12h22v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M12 17v3M20 17v3"/></svg>',
       basket: '<svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6l-6 14M32 6l6 14M4 20h40l-4 20a3 3 0 0 1-3 2.4H11a3 3 0 0 1-3-2.4z"/><path d="M16 27v8M24 27v8M32 27v8"/></svg>'
     };
-    const icon = k => { const el = h('span', { class: 'ico', 'aria-hidden': 'true' }); el.innerHTML = ICONS[k]; return el; }; // static markup only, no user data
+    const icon = k => { const el = h('span', { class: 'ico', 'aria-hidden': 'true' }); el.innerHTML = ICONS[k]; return el; };
     const collectionTime = () => { const m = String(r.time || '').match(/\d+/); return m ? m[0] + ' min' : 'Ready soon'; };
     const range = a => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? money(lo) : money(lo) + '–' + money(hi); };
     function feeSummary() {
@@ -242,7 +330,6 @@
         }
       } catch (ex) { err = ex.message; busy = false; drawCart(); }
     }
-    /* Checkout page, laid out like Just Eat: details, address, time, payment, notes; summary on the right. */
     function checkoutPage() {
       const delivery = cart.type === 'Delivery';
       const inp = (key, label, attrs = {}) => h('label', { class: 'f' }, label, h('input', { value: form[key], oninput: e => { form[key] = e.target.value; }, ...attrs }));
