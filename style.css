@@ -198,3 +198,20 @@ body.partner .content .pcard{width:100%;max-width:none;box-sizing:border-box}
 body.partner .panel input,
 body.partner .panel select,
 body.partner .panel textarea{width:100%;max-width:480px;box-sizing:border-box}
+body.partner .je-menu-wrap,
+body.partner .je-menu-grid,
+body.partner .je-cat-main,
+body.partner .mainpic-panel{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+body.partner .je-menu-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+body.partner .je-menu-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%}
+body.partner .je-menu-top .btn,
+body.partner .je-cat-actions .btn,
+body.partner .je-cat-head .btn{width:auto;white-space:nowrap}
+body.partner .je-card{display:flex;gap:14px;align-items:flex-start;width:100%;box-sizing:border-box}
+body.partner .je-card-body{flex:1;min-width:0}
+body.partner .je-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+body.partner .je-card-top h3,
+body.partner .je-desc{word-break:normal;overflow-wrap:break-word;white-space:normal}
+body.partner .mainpic-panel p,
+body.partner .mainpic-panel h2{max-width:none;white-space:normal}
+@media(max-width:900px){body.partner .je-menu-grid{grid-template-columns:1fr}}
