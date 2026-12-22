@@ -164,3 +164,28 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:540px;width:calc(100% 
 .je-kebab-menu button{text-align:left;background:transparent;border:0;padding:6px 10px;border-radius:6px;cursor:pointer}
 .je-kebab-menu button.danger{color:#b42318}
 .je-meta-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee}
+body.partner #app .main > div,
+body.partner #app .ph-main > div,
+body.partner .mgmt-grid,
+body.partner .cards-grid,
+body.partner .hub-cards,
+body.partner .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+body.partner .mgmt-card,
+body.partner .hub-card,
+body.partner .tile,
+body.partner .hlink {
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: var(--radius, 14px);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
