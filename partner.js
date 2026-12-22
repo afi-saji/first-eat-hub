@@ -145,7 +145,7 @@
     'howto:faqs': ['FAQs', 'Answers to common questions.', () => faqList(false)],
     'howto:tips': ['Tips to grow', 'Simple things you can do to get more orders, based on your restaurant today.', () => tipsTab()] };
   for (const it of [...NAV, ...NAV_BOTTOM]) if (it.links && it.links.length > 1) ROUTES[it.key] = [it.label, it.desc || '', () => hubPage(it)];
-  const goTab = (k, s = null) => { closeFly(); appMode = 'hub'; tab = k; sub = s; draw(); window.scrollTo(0, 0); };
+  const goTab = (k, s = null) => { closeFly(); appMode = 'hub'; tab = k; sub = s; draw(); window.scrollTo(0, 0); const sideEl = document.querySelector('nav.side'); if (sideEl) sideEl.scrollTop = 0; };
   const goLink = (it, link) => { const t = link[1]; if (t === '@logout') { closeFly(); logoutBtn.click(); } else if (t.startsWith('=')) goTab(t.slice(1)); else goTab(it.key, t); };
   const goItem = it => (it.links && it.links.length === 1 ? goLink(it, it.links[0]) : goTab(it.key));
   function hubPage(it) {
