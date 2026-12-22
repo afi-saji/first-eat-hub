@@ -6,7 +6,51 @@
 <title>First Eat Partner Hub</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/logo.png">
-<link rel="stylesheet" href="/style.css?v=4">
+<link rel="stylesheet" href="/style.css?v=5">
+<style>
+/* Partner Hub header & shell */
+body.partner{margin:0;background:var(--bg,#f7f7f8);color:var(--ink,#1f2430)}
+header.phtop{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:62px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line,#e5e7eb)}
+header.phtop .logo{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--brand,#ff6b00);font-weight:800;font-size:1.35rem}
+header.phtop .logo img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+header.phtop .ptitle{font-weight:700;color:var(--muted,#6b7280);font-size:.98rem;white-space:nowrap}
+.pill-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line,#e5e7eb);background:#fff;color:var(--ink,#1f2430);font-weight:600;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.pill-btn:hover{background:var(--bg,#f7f7f8)}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;border:1px solid var(--line,#e5e7eb);background:#fff;color:var(--ink,#1f2430);cursor:pointer}
+.icon-btn:hover{background:var(--bg,#f7f7f8)}
+
+/* Sidebar + Main inside #app */
+body.partner #app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:calc(100vh - 62px);align-items:start}
+body.partner #app>aside,
+body.partner #app>nav,
+body.partner #app .sidebar,
+body.partner #app .ph-sidebar{position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;background:#fff;border-right:1px solid var(--line,#e5e7eb);padding:12px;display:flex;flex-direction:column;gap:4px}
+body.partner #app>section,
+body.partner #app>div:last-child,
+body.partner #app .main,
+body.partner #app .ph-main{min-width:0;padding:20px}
+body.partner aside button,
+body.partner nav button,
+body.partner .sidebar a,
+body.partner .sidebar button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink,#1f2430);font-weight:600;text-align:left;cursor:pointer;text-decoration:none}
+body.partner aside button:hover,
+body.partner nav button:hover,
+body.partner .sidebar a:hover,
+body.partner .sidebar button:hover{background:var(--brand-soft,#fff1e6);color:var(--brand-dark,#d95a00)}
+body.partner aside button.on,
+body.partner nav button.on,
+body.partner .sidebar a.on,
+body.partner .sidebar button.on{background:var(--brand-soft,#fff1e6);color:var(--brand-dark,#d95a00);font-weight:700}
+
+@media(max-width:860px){
+  .hide-sm{display:none!important}
+  body.partner #app{grid-template-columns:1fr}
+  body.partner #app>aside,
+  body.partner #app>nav,
+  body.partner #app .sidebar,
+  body.partner #app .ph-sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line,#e5e7eb);flex-direction:row;overflow-x:auto}
+}
+</style>
 </head>
 <body class="partner">
 <header class="phtop">
@@ -23,8 +67,8 @@
   <button class="nav-link hidden" id="logout" type="button">Sign out</button>
 </header>
 <main id="app"><p style="padding:20px">Loading Partner Hub…</p></main>
-<script src="/common.js?v=4" defer></script>
-<script src="/knowledge.js?v=4" defer></script>
-<script src="/partner.js?v=4" defer></script>
+<script src="/common.js?v=5" defer></script>
+<script src="/knowledge.js?v=5" defer></script>
+<script src="/partner.js?v=5" defer></script>
 </body>
 </html>
