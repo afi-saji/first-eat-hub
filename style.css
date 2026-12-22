@@ -189,3 +189,43 @@ body.partner .hlink {
   flex-direction: column;
   gap: 6px;
 }
+/* Partner Hub Home / Dashboard layout fix */
+body.partner #app > :last-child,
+body.partner .ph-main,
+body.partner .main {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  padding: 20px 24px;
+}
+
+/* Stats / KPI row */
+body.partner .kpis,
+body.partner .stats-row,
+body.partner .today-grid,
+body.partner .summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 12px 0 18px;
+}
+
+/* Useful links cards grid */
+body.partner .hlinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+body.partner .hlink {
+  height: 100%;
+  align-items: flex-start;
+}
+
+/* Prevent accidental horizontal squeeze on text blocks */
+body.partner h1,
+body.partner h2,
+body.partner h3,
+body.partner p {
+  overflow-wrap: anywhere;
+}
