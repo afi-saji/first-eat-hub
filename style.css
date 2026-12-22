@@ -215,3 +215,45 @@ body.partner .je-desc{word-break:normal;overflow-wrap:break-word;white-space:nor
 body.partner .mainpic-panel p,
 body.partner .mainpic-panel h2{max-width:none;white-space:normal}
 @media(max-width:900px){body.partner .je-menu-grid{grid-template-columns:1fr}}
+body.partner .je-menu-wrap,
+body.partner .je-menu-grid,
+body.partner .je-cat-main{
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  flex:1 1 auto !important;
+  box-sizing:border-box !important;
+}
+body.partner .je-menu-grid{
+  display:grid !important;
+  grid-template-columns:260px minmax(0,1fr) !important;
+  gap:16px !important;
+  align-items:start !important;
+}
+body.partner .je-cat-banner,
+body.partner .je-cat-actions,
+body.partner .je-card,
+body.partner .je-card-body{
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  box-sizing:border-box !important;
+}
+body.partner .je-card{
+  display:flex !important;
+  flex-direction:row !important;
+  gap:14px !important;
+  align-items:flex-start !important;
+}
+body.partner .je-thumb{
+  flex:0 0 110px !important;
+  width:110px !important;
+  height:84px !important;
+}
+body.partner .je-card-top h3,
+body.partner .je-desc,
+body.partner .je-cat-banner h2{
+  white-space:normal !important;
+  word-break:normal !important;
+  overflow-wrap:break-word !important;
+}
