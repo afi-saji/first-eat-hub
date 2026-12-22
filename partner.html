@@ -2,26 +2,39 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>(function(){var p=location.pathname.replace(/partner\/?$/,'');if(!/\/$/.test(p))p+='/';document.write('<base href="'+p.replace(/"/g,'')+'">');})();</script>
+<script>
+(function () {
+  var p = location.pathname.replace(/partner\/?$/, '');
+  if (!/\/$/.test(p)) p += '/';
+  var base = document.createElement('base');
+  base.href = p.replace(/"/g, '');
+  document.head.appendChild(base);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>First Eat Partner Hub</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="partner-hub.css">
 </head>
 <body class="partner">
 <header class="phtop">
-  <a class="logo" href="partner" aria-label="First Eat Partner Hub"><img src="logo.png" alt="" width="38" height="38"><span class="word">first<em> eat</em></span></a><span class="ptitle">Partner Hub</span>
+  <a class="logo" href="partner" aria-label="First Eat Partner Hub">
+    <img src="logo.png" alt="" width="38" height="38">
+    <span class="word">first<em> eat</em></span>
+  </a>
+  <span class="ptitle">Partner Hub</span>
   <div class="spacer"></div>
   <span class="pill-btn hidden" id="who"></span>
   <button class="pill-btn hidden" id="apps" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More from First Eat"></button>
   <a class="nav-link hide-sm" href="./">View customer site</a>
-  <button class="icon-btn hidden" id="bell" aria-label="Notifications"></button>
-  <button class="nav-link hidden" id="logout">Sign out</button>
+  <button class="icon-btn hidden" id="bell" type="button" aria-label="Notifications"></button>
+  <button class="nav-link hidden" id="logout" type="button">Sign out</button>
 </header>
 <main id="app"><p style="padding:20px">Loading Partner Hub…</p></main>
-<script src="common.js"></script>
-<script src="knowledge.js"></script>
-<script src="partner.js"></script>
+<script src="common.js" defer></script>
+<script src="knowledge.js" defer></script>
+<script src="partner.js" defer></script>
 </body>
 </html>
