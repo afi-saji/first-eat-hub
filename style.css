@@ -189,3 +189,12 @@ body.partner .mcard{display:flex;flex-direction:column;gap:6px;text-align:left;b
 body.partner footer.hfoot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#1f2430;color:#cbd2e0;padding:18px 24px;border-radius:12px;margin-top:24px}
 body.partner footer.hfoot a{color:#fff;text-decoration:none;font-size:.9rem}
 @media(max-width:900px){body.partner .shell{grid-template-columns:1fr}body.partner nav.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line,#e5e7eb);flex-direction:row;overflow-x:auto}body.partner .hgrid,body.partner .hlower,body.partner .hstats{grid-template-columns:1fr}}
+body.partner .crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+body.partner .pcard.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+body.partner .pcard.head .pill,
+body.partner .pcard.head .btn{width:auto;white-space:nowrap}
+body.partner .content .panel,
+body.partner .content .pcard{width:100%;max-width:none;box-sizing:border-box}
+body.partner .panel input,
+body.partner .panel select,
+body.partner .panel textarea{width:100%;max-width:480px;box-sizing:border-box}
