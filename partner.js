@@ -703,16 +703,18 @@
   }
   function orderTimeTab() { const r = data.restaurant, f = { preparationTime: r.preparationTime, lastOrderMins: String(r.lastOrderMins) }; return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ preparationTime: f.preparationTime, lastOrderMins: Number(f.lastOrderMins) }) }); toast('Saved', 'ok'); await load(true); } catch (ex) { toast(ex.message, 'err'); } } }, h('label', { class: 'f' }, 'Prep time', h('input', { value: f.preparationTime, oninput: e => { f.preparationTime = e.target.value; } })), h('button', { class: 'btn' }, 'Save')); }
   const savePage = (over, okMsg) => async () => {
-    await call('api/restaurant', { method: 'PUT', body: settingsBody(over) });
-    toast(okMsg, 'ok');
-    await load(true);
+    try {
+      await call('api/restaurant', { method: 'PUT', body: settingsBody(over) });
+      toast(okMsg, 'ok');
+      await load(true);
+    } catch (e) { toast(e.message, 'err'); }
   };
   function methodTab() {
     const r = data.restaurant;
     let svc = r.service;
     return h('div', { class: 'panel' },
       h('select', { class: 'in', onchange: e => { svc = e.target.value; } }, ['Delivery & collection', 'Delivery', 'Collection'].map(v => h('option', { selected: v === svc }, v))),
-      h('button', { class: 'btn', onclick: savePage({ service: svc }, 'Saved') }, 'Save')
+      h('button', { class: 'btn', style: 'margin-top:12px', onclick: savePage({ service: svc }, 'Saved') }, 'Save')
     );
   }
   const areaList = text => String(text || '').toUpperCase().split(/[,;\n]/).map(x => x.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
@@ -721,29 +723,29 @@
     let val = r.deliveryAreas || '';
     return h('div', { class: 'panel' },
       h('input', { class: 'in', value: val, oninput: e => { val = e.target.value; } }),
-      h('button', { class: 'btn', onclick: () => savePage({ deliveryAreas: val }, 'Saved')() }, 'Save')
+      h('button', { class: 'btn', style: 'margin-top:12px', onclick: savePage({ deliveryAreas: val }, 'Saved') }, 'Save')
     );
   }
   function chargesTab() {
     const r = data.restaurant, f = { deliveryFee: r.deliveryFee, minimum: r.minimum };
     return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); await savePage(f, 'Saved')(); } },
       h('input', { class: 'in', type: 'number', step: '0.01', value: f.deliveryFee, oninput: e => { f.deliveryFee = e.target.value; } }),
-      h('button', { class: 'btn' }, 'Save')
+      h('button', { class: 'btn', style: 'margin-top:12px' }, 'Save')
     );
   }
-  function areaChargesTab() { return h('div', { class: 'panel' }, 'Area charges'); }
+  function areaChargesTab() { return h('div', { class: 'panel' }, h('h2', null, 'Areas and charges'), h('p', { class: 'muted' }, 'Manage delivery areas and charges.')); }
   function settingsTab() {
     const r = data.restaurant, f = { name: r.name, cuisine: r.cuisine, phone: r.phone, address: r.address };
     return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); await savePage(f, 'Saved')(); } },
       h('input', { class: 'in', value: f.name, oninput: e => { f.name = e.target.value; } }),
-      h('button', { class: 'btn' }, 'Save')
+      h('button', { class: 'btn', style: 'margin-top:12px' }, 'Save')
     );
   }
   function bagFeesTab() {
-    const r = data.restaurant, f = { bagFee: String(r.bagFee), bagFeeFor: r.bagFeeFor };
+    const r = data.restaurant, f = { bagFee: String(r.bagFee ?? 0), bagFeeFor: r.bagFeeFor || 'All' };
     return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); await savePage({ bagFee: Number(f.bagFee || 0), bagFeeFor: f.bagFeeFor }, 'Saved')(); } },
       h('input', { class: 'in', value: f.bagFee, oninput: e => { f.bagFee = e.target.value; } }),
-      h('button', { class: 'btn' }, 'Save')
+      h('button', { class: 'btn', style: 'margin-top:12px' }, 'Save')
     );
   }
   const pctText = (a, b) => (b ? Math.round(a / b * 100) + '%' : '–');
@@ -790,4 +792,4 @@
   function reviewsTab() { return h('div', { class: 'pcard' }, `${data.ratings.reviews} reviews`); }
 
   if (token) load(true); else auth();
-})(); 
+})();
