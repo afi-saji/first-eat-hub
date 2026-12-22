@@ -189,7 +189,17 @@
     app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' }, ...(tab === 'home' && !sub ? [route[2]()] : [crumbs, head, route[2]()]), siteFooter())));
     window.scrollTo(0, scroll);
   }
-  const settingsBody = (over = {}) => { const r = data.restaurant; return { name: r.name, cuisine: r.cuisine, category: r.category, description: r.description, service: r.service, deliveryFee: r.deliveryFee, minimum: r.minimum, preparationTime: r.preparationTime, online: r.online, openingHours: r.openingHours, image: r.image, address: r.address, phone: r.phone, deliveryAreas: r.deliveryAreas, takesBookings: r.takesBookings, ...over }; };
+  const settingsBody = (over = {}) => {
+    const r = data.restaurant;
+    return {
+      name: r.name, cuisine: r.cuisine, category: r.category, description: r.description,
+      service: r.service, deliveryFee: r.deliveryFee, minimum: r.minimum, preparationTime: r.preparationTime,
+      online: r.online, openingHours: r.openingHours, image: r.image, address: r.address, phone: r.phone,
+      deliveryAreas: r.deliveryAreas, deliveryLimitEnabled: r.deliveryLimitEnabled,
+      deliveryRadiusMiles: r.deliveryRadiusMiles, deliveryPostcodes: r.deliveryPostcodes,
+      takesBookings: r.takesBookings, ...over
+    };
+  };
 
   /* ---------- orders ---------- */
   function ordersTab() {
@@ -677,117 +687,4 @@
     return h('div', null, data.categories.map(c => { const items = data.menu.filter(m => m.category === c.name);
       return h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, c.name), items.length ? items.map(m => h('label', { class: 'avail' }, h('span', { style: 'flex:1;min-width:0' }, h('b', null, m.name), ' ', h('span', { class: 'muted' }, money(m.price))),
         h('span', { class: 'pill ' + (m.available ? 'open' : 'closed') }, m.available ? 'Available' : 'Sold out'),
-        h('input', { type: 'checkbox', class: 'tgl', checked: m.available, onchange: async e => { const box = e.target; try { await call('api/menu/' + m.id, { method: 'PUT', body: { ...m, available: box.checked } }); await load(true); } catch (ex) { toast(ex.message, 'err'); box.checked = !box.checked; } } }))) : h('p', { class: 'muted' }, 'No dishes.')); }));
-  }
-  const hist = { from: '', to: '', status: '', q: '', rows: null, loading: false };
-  async function fetchHistory() { hist.loading = true; try { const p = new URLSearchParams(); for (const k of ['from', 'to', 'status', 'q']) if (hist[k]) p.set(k, hist[k]); hist.rows = (await call('api/history?' + p.toString())).orders; } catch (e) { hist.rows = []; toast(e.message, 'err'); } hist.loading = false; if (tab === 'management' && sub === 'history') draw(); }
-  const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  function downloadCsv(name, header, rows) { const text = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })), download: name }); document.body.append(a); a.click(); a.remove(); }
-  function historyTab() {
-    if (hist.rows === null && !hist.loading) fetchHistory();
-    const rows = hist.rows || [], done = rows.filter(o => o.status === 'Completed');
-    return h('div', null, h('div', { class: 'pgrid' }, stat(rows.length, 'Orders found'), stat(money(done.reduce((a, o) => a + o.total, 0)), 'Completed sales'), stat(money(rows.reduce((a, o) => a + (o.refunded || 0), 0)), 'Refunded')),
-      rows.map(o => h('details', { class: 'pcard hrow' }, h('summary', null, h('b', null, o.id), ' · ', dateTime(o.createdAt), ' · ', o.customerName, ' · ', h('span', { class: 'pill ' + (o.status === 'Completed' ? 'open' : o.status === 'Rejected' ? 'closed' : 'warn') }, o.status), h('span', { style: 'float:right' }, money(o.total))), h('div', { class: 'small', style: 'margin-top:8px' }, o.orderType + ' · ' + o.phone))));
-  }
-  const refundState = { rows: null, loading: false };
-  async function fetchRefunds() { refundState.loading = true; try { refundState.rows = (await call('api/refunds')).refunds; } catch (e) { refundState.rows = []; toast(e.message, 'err'); } refundState.loading = false; if ((tab === 'management' && sub === 'refunds') || (tab === 'analytics' && sub === 'issues')) draw(); }
-  function refundsTab() { if (refundState.rows === null && !refundState.loading) fetchRefunds(); return h('div', { class: 'empty' }, refundState.rows === null ? 'Loading…' : `${refundState.rows.length} refunds recorded.`); }
-  const inv = { month: '', data: null, loading: false };
-  async function fetchInvoice() { inv.loading = true; try { inv.data = await call('api/invoice?month=' + inv.month); } catch (e) { inv.data = { error: e.message }; } inv.loading = false; if (tab === 'management' && sub === 'invoices') draw(); }
-  function invoicesTab() { const today = data.performance.today; if (!inv.month) inv.month = today.slice(0, 7); if (inv.data === null && !inv.loading) fetchInvoice(); return h('div', { class: 'empty' }, inv.data ? 'Statement for ' + inv.month : 'Loading…'); }
-  function hoursTab() {
-    const r = data.restaurant, hrs = r.openingHours.map(d => ({ ...d })), rows = h('div');
-    const drawRows = () => rows.replaceChildren(...hrs.map((d, i) => h('div', { class: 'hours' }, h('b', null, DAYS[i].slice(0, 3)), h('input', { class: 'in', type: 'time', value: d.open, oninput: e => { d.open = e.target.value; } }), h('input', { class: 'in', type: 'time', value: d.close, oninput: e => { d.close = e.target.value; } }), h('label', { class: 'switch small' }, h('input', { type: 'checkbox', checked: d.closed, onchange: e => { d.closed = e.target.checked; } }), 'Closed'))));
-    drawRows();
-    return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ openingHours: hrs }) }); toast('Opening hours saved', 'ok'); await load(true); } catch (ex) { toast(ex.message, 'err'); } } }, rows, h('button', { class: 'btn', style: 'margin-top:14px' }, 'Save opening hours'));
-  }
-  function orderTimeTab() { const r = data.restaurant, f = { preparationTime: r.preparationTime, lastOrderMins: String(r.lastOrderMins) }; return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ preparationTime: f.preparationTime, lastOrderMins: Number(f.lastOrderMins) }) }); toast('Saved', 'ok'); await load(true); } catch (ex) { toast(ex.message, 'err'); } } }, h('label', { class: 'f' }, 'Prep time', h('input', { value: f.preparationTime, oninput: e => { f.preparationTime = e.target.value; } })), h('button', { class: 'btn' }, 'Save')); }
-  const savePage = (over, okMsg) => async () => {
-    await call('api/restaurant', { method: 'PUT', body: settingsBody(over) });
-    toast(okMsg, 'ok');
-    await load(true);
-  };
-  function methodTab() {
-    const r = data.restaurant;
-    let svc = r.service;
-    return h('div', { class: 'panel' },
-      h('select', { class: 'in', onchange: e => { svc = e.target.value; } }, ['Delivery & collection', 'Delivery', 'Collection'].map(v => h('option', { selected: v === svc }, v))),
-      h('button', { class: 'btn', onclick: savePage({ service: svc }, 'Saved') }, 'Save')
-    );
-  }
-  const areaList = text => String(text || '').toUpperCase().split(/[,;\n]/).map(x => x.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
-  function areaTab() {
-    const r = data.restaurant;
-    let val = r.deliveryAreas || '';
-    return h('div', { class: 'panel' },
-      h('input', { class: 'in', value: val, oninput: e => { val = e.target.value; } }),
-      h('button', { class: 'btn', onclick: () => savePage({ deliveryAreas: val }, 'Saved')() }, 'Save')
-    );
-  }
-  function chargesTab() {
-    const r = data.restaurant, f = { deliveryFee: r.deliveryFee, minimum: r.minimum };
-    return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); await savePage(f, 'Saved')(); } },
-      h('input', { class: 'in', type: 'number', step: '0.01', value: f.deliveryFee, oninput: e => { f.deliveryFee = e.target.value; } }),
-      h('button', { class: 'btn' }, 'Save')
-    );
-  }
-  function areaChargesTab() { return h('div', { class: 'panel' }, 'Area charges'); }
-  function settingsTab() {
-    const r = data.restaurant, f = { name: r.name, cuisine: r.cuisine, phone: r.phone, address: r.address };
-    return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); await savePage(f, 'Saved')(); } },
-      h('input', { class: 'in', value: f.name, oninput: e => { f.name = e.target.value; } }),
-      h('button', { class: 'btn' }, 'Save')
-    );
-  }
-  function bagFeesTab() {
-    const r = data.restaurant, f = { bagFee: String(r.bagFee), bagFeeFor: r.bagFeeFor };
-    return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); await savePage({ bagFee: Number(f.bagFee || 0), bagFeeFor: f.bagFeeFor }, 'Saved')(); } },
-      h('input', { class: 'in', value: f.bagFee, oninput: e => { f.bagFee = e.target.value; } }),
-      h('button', { class: 'btn' }, 'Save')
-    );
-  }
-  const pctText = (a, b) => (b ? Math.round(a / b * 100) + '%' : '–');
-  function scoreTab() { const ps = perfScore(); return h('div', { class: 'pcard' }, 'Performance score: ' + (ps ? ps.score + '/100' : '–')); }
-  function statusTab() { return h('div', { class: 'pcard' }, data.restaurant.online ? 'Online' : 'Offline'); }
-  function analyticsOrdersTab() { return performanceTab(); }
-  function itemsTab() { return h('div', { class: 'pcard' }, 'Items analytics'); }
-  function issuesTab() { return h('div', { class: 'pcard' }, 'Issues'); }
-  function couriersTab() { return h('div', { class: 'pcard' }, `${data.couriers.length} couriers`); }
-  function courierDashboardTab() { return h('div', { class: 'pcard' }, 'Delivery dashboard'); }
-  const courierStats = { data: null, loading: false };
-  async function fetchCourierStats() { courierStats.loading = true; try { courierStats.data = await call('api/courier-stats'); } catch {} courierStats.loading = false; }
-  function courierStatsTab() { if (courierStats.data === null && !courierStats.loading) fetchCourierStats(); return h('div', { class: 'pcard' }, 'Courier stats'); }
-  function usersTab() { return h('div', { class: 'pcard' }, data.account.email); }
-  function businessTab() { return h('div', { class: 'pcard' }, data.business.legalName || 'Business details'); }
-  function taxTab() { return h('div', { class: 'pcard' }, 'Tax details'); }
-  function bankTab() { return h('div', { class: 'pcard' }, 'Bank details'); }
-  function faqList() { return h('div', { class: 'pcard' }, 'Help centre'); }
-  function requestsTab() { return h('div', { class: 'pcard' }, 'Support requests'); }
-  function essentialsTab() { return h('div', { class: 'pcard' }, 'Essentials'); }
-  function securityTab() { return h('div', { class: 'pcard' }, 'Security'); }
-
-  let appMode = 'hub', shopPage = 'products';
-  const kc = { view: 'home', cat: null, id: null, q: '' };
-  const MODES = [['hub', 'Partner Hub', 'store', 'Run your restaurant'], ['shop', 'First Eat Shop', 'basket', 'Packaging and supplies'], ['kc', 'Knowledge Centre', 'book', 'Guides and how-tos']];
-  let appMenu = null;
-  function closeAppMenu() { if (appMenu) { appMenu.remove(); appMenu = null; appsBtn.setAttribute('aria-expanded', 'false'); } }
-  function openAppMenu() {
-    closeFly(); closeAppMenu();
-    appMenu = h('div', { class: 'appmenu', role: 'menu', 'aria-label': 'More from First Eat' }, MODES.map(([k, label, ic, d]) => h('button', { class: 'appitem' + (appMode === k ? ' on' : ''), role: 'menuitem', type: 'button', onclick: () => setMode(k) }, h('span', { class: 'aic' }, icon(ic, 24)), h('span', null, h('b', null, label), h('small', null, d)))));
-    appMenu.append(h('a', { class: 'appitem', role: 'menuitem', href: './', id: 'site-link' }, h('span', { class: 'aic' }, icon('globe', 24)), h('span', null, h('b', null, 'Customer site'), h('small', null, 'See what your customers see'))));
-    document.body.append(appMenu); appsBtn.setAttribute('aria-expanded', 'true');
-  }
-  appsBtn.addEventListener('click', e => { e.stopPropagation(); appMenu ? closeAppMenu() : openAppMenu(); });
-  document.addEventListener('click', e => { if (appMenu && !e.target.closest('.appmenu')) closeAppMenu(); });
-  function setMode(m, opts = {}) { closeAppMenu(); closeFly(); appMode = m; if (data) draw(); }
-  const sideBtn = (label, ic, on, fn, n) => h('div', { class: 'navitem' }, h('button', { class: on ? 'on' : '', onclick: fn }, icon(ic), h('span', null, label), n ? h('span', { class: 'dot-badge' }, String(n)) : null));
-  function drawShop() { setMode('hub'); }
-  function drawKc() { setMode('hub'); }
-  const yearState = { year: null, data: null, loading: false, err: '' };
-  const curYear = () => data.performance.today.slice(0, 4);
-  function yearBanner() { const y = curYear(); return h('div', { class: 'pcard yrbanner' }, h('h2', { style: 'margin:0' }, `🎉 Your ${y} Year in Review`)); }
-  function yearTab() { return yearBanner(); }
-  function reviewsTab() { return h('div', { class: 'pcard' }, `${data.ratings.reviews} reviews`); }
-
-  if (token) load(true); else auth();
-})();
+        h('input', { type: 'checkbox', class: 'tgl', checked: m.available, onchange: async e => { const box = e.target; try { await call('api/menu/' + m.id, { method: 'PUT', body: { ...m, available: box.checked } }); await load(true); } catch (ex) { toast(ex.message, 'err'); box.checked = !box.checked; } } })))
