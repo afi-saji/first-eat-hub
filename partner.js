@@ -82,7 +82,8 @@
     } catch (e) { if (e.status !== 401) app.replaceChildren(err(e.message), h('button', { class: 'btn', onclick: () => load(true) }, 'Try again')); }
   }
   function beep() { const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = 0.08; o.start(); o.stop(ctx.currentTime + 0.25); }
-  /* ---------- navigation: sidebar sections with hover menus (like the Just Eat Partner Hub) ---------- */
+
+  /* ---------- navigation ---------- */
   let sub = null;
   const NAV = [
     { key: 'home', label: 'Home', icon: 'home' },
@@ -93,11 +94,13 @@
     { key: 'marketing', label: 'Marketing', icon: 'marketing', desc: 'Your storefront pictures, offers that apply automatically, and promo codes.', links: [['Customise storefront', 'storefront', 'New'], ['Offers', 'offers'], ['Promo codes', 'codes'], ['Campaigns', 'campaigns', 'New']] },
     { key: 'payments', label: 'Payments', icon: 'payments', desc: 'Your weekly First Eat statements, fees and how to pay.', links: [['Statements', 'statements'], ['Fees and rates', 'fees'], ['Bank details', 'bank']] },
     { key: 'bookings', label: 'Bookings', icon: 'bookings', badge: () => data.reservations.filter(x => x.status === 'Pending').length },
-    { key: 'courier', label: 'Courier App', icon: 'delivery', desc: 'Manage your own delivery drivers.', links: [['Manage Couriers', 'couriers'], ['Delivery Dashboard', 'dashboard', 'New'], ['Delivery Statistics', 'stats']] }];
+    { key: 'courier', label: 'Courier App', icon: 'delivery', desc: 'Manage your own delivery drivers.', links: [['Manage Couriers', 'couriers'], ['Delivery Dashboard', 'dashboard', 'New'], ['Delivery Statistics', 'stats']] }
+  ];
   const NAV_BOTTOM = [
     { key: 'settings', label: 'Settings', icon: 'settings', desc: 'Your account, business, tax and bank details.', links: [['Users and permissions', 'users'], ['Account settings', 'account'], ['Business details', 'business'], ['Tax details', 'tax'], ['Bank details', 'bank'], ['Log out', '@logout']] },
     { key: 'support', label: 'Support', icon: 'help', desc: 'Get answers or ask us for help.', links: [['Help centre', 'help'], ['Support requests', 'requests']] },
-    { key: 'howto', label: 'How-to', icon: 'tips', desc: 'Guides to get the most out of First Eat.', links: [['Essentials', 'essentials'], ['Account security', 'security'], ['FAQs', 'faqs'], ['Tips to grow', 'tips']] }];
+    { key: 'howto', label: 'How-to', icon: 'tips', desc: 'Guides to get the most out of First Eat.', links: [['Essentials', 'essentials'], ['Account security', 'security'], ['FAQs', 'faqs'], ['Tips to grow', 'tips']] }
+  ];
   const ROUTES = {
     home: ['Home', 'What needs your attention today, and how your restaurant is doing.', () => homeTab()],
     orders: ['Orders', 'Accept new orders and follow them through to completion.', () => ordersTab()],
@@ -142,15 +145,19 @@
     'howto:essentials': ['Essentials', 'Everything to set up before your first order.', () => essentialsTab()],
     'howto:security': ['Account security', 'Keep your Partner Hub safe.', () => securityTab()],
     'howto:faqs': ['FAQs', 'Answers to common questions.', () => faqList(false)],
-    'howto:tips': ['Tips to grow', 'Simple things you can do to get more orders, based on your restaurant today.', () => tipsTab()] };
+    'howto:tips': ['Tips to grow', 'Simple things you can do to get more orders, based on your restaurant today.', () => tipsTab()]
+  };
   for (const it of [...NAV, ...NAV_BOTTOM]) if (it.links && it.links.length > 1) ROUTES[it.key] = [it.label, it.desc || '', () => hubPage(it)];
   const goTab = (k, s = null) => { closeFly(); appMode = 'hub'; tab = k; sub = s; draw(); window.scrollTo(0, 0); };
   const goLink = (it, link) => { const t = link[1]; if (t === '@logout') { closeFly(); logoutBtn.click(); } else if (t.startsWith('=')) goTab(t.slice(1)); else goTab(it.key, t); };
   const goItem = it => (it.links && it.links.length === 1 ? goLink(it, it.links[0]) : goTab(it.key));
   function hubPage(it) {
-    return h('div', { class: 'mgrid' }, it.links.filter(l => l[1] !== '@logout').map(l => { const key = l[1].startsWith('=') ? l[1].slice(1) : it.key + ':' + l[1], rt = ROUTES[key] || [l[0], '', null];
-      return h('button', { class: 'mcard', onclick: () => goLink(it, l) }, h('b', null, l[0], l[2] ? h('span', { class: 'pill new' }, l[2]) : null), h('span', null, rt[1]), h('em', null, 'Open ›')); }));
+    return h('div', { class: 'mgrid' }, it.links.filter(l => l[1] !== '@logout').map(l => {
+      const key = l[1].startsWith('=') ? l[1].slice(1) : it.key + ':' + l[1], rt = ROUTES[key] || [l[0], '', null];
+      return h('button', { class: 'mcard', onclick: () => goLink(it, l) }, h('b', null, l[0], l[2] ? h('span', { class: 'pill new' }, l[2]) : null), h('span', null, rt[1]), h('em', null, 'Open ›'));
+    }));
   }
+
   /* hover menu */
   let fly = null, flyTimer = null;
   const isTouch = () => window.matchMedia && window.matchMedia('(hover: none)').matches;
@@ -158,7 +165,8 @@
   function openFly(it, btn) {
     clearTimeout(flyTimer); if (fly && fly._item === it) return; closeFly();
     fly = h('div', { class: 'flyout', role: 'menu', 'aria-label': it.label, onmouseenter: () => clearTimeout(flyTimer), onmouseleave: () => scheduleClose() },
-      h('button', { class: 'fly-h', type: 'button', onclick: () => goItem(it) }, it.label), it.links.map(l => h('button', { class: 'fly-link' + (l[1] === '@logout' ? ' out' : ''), role: 'menuitem', type: 'button', onclick: () => goLink(it, l) }, l[0], l[2] ? h('span', { class: 'pill new' }, l[2]) : null)));
+      h('button', { class: 'fly-h', type: 'button', onclick: () => goItem(it) }, it.label),
+      it.links.map(l => h('button', { class: 'fly-link' + (l[1] === '@logout' ? ' out' : ''), role: 'menuitem', type: 'button', onclick: () => goLink(it, l) }, l[0], l[2] ? h('span', { class: 'pill new' }, l[2]) : null)));
     fly._item = it; document.body.append(fly);
     const rb = btn.getBoundingClientRect(), sb = btn.closest('.side').getBoundingClientRect(), fh = fly.offsetHeight;
     fly.style.left = Math.round(sb.right) + 'px'; fly.style.top = Math.max(8, Math.min(rb.top, window.innerHeight - fh - 8)) + 'px';
@@ -166,6 +174,7 @@
   const scheduleClose = () => { clearTimeout(flyTimer); flyTimer = setTimeout(closeFly, 220); };
   document.addEventListener('click', e => { if (fly && !e.target.closest('.flyout') && !e.target.closest('.navitem')) closeFly(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFly(); });
+
   function draw() {
     closeFly();
     if (appMode === 'shop') return drawShop();
@@ -185,8 +194,10 @@
       section && tab !== 'home' && (sub || tab === 'menu') ? [h('a', { href: '#', onclick: e => { e.preventDefault(); goTab(section.key); } }, section.label), h('span', { class: 'sep' }, '›'), route[0]] : (tab === 'home' ? 'Home' : route[0]));
     const pill = r.paused ? h('span', { class: 'pill warn' }, 'Paused until ' + new Date(r.pausedUntil).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : r.online ? (r.openNow ? h('span', { class: 'pill open' }, 'Open for orders') : h('span', { class: 'pill warn' }, 'Online · not taking orders now')) : h('span', { class: 'pill closed' }, 'Offline');
     const head = h('div', { class: 'pcard head noprint' }, h('div', { style: 'flex:1;min-width:220px' }, h('h1', null, route[0]), h('p', { class: 'muted' }, route[1])), pill,
-      h('button', { class: 'btn small ' + (r.online ? 'secondary' : 'good'), onclick: async () => { try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ online: !r.online }) }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, r.online ? 'Go offline' : 'Go online'), data.menuPublish.dirty ? h('button', { class: 'btn small', type: 'button', onclick: publishMenu }, 'Publish menu') : null);
-    app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' + (tab === 'home' && !sub ? ' wide' : '') }, ...(tab === 'home' && !sub ? [route[2]()] : [crumbs, head, route[2]()]), siteFooter())));
+      h('button', { class: 'btn small ' + (r.online ? 'secondary' : 'good'), onclick: async () => { try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ online: !r.online }) }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, r.online ? 'Go offline' : 'Go online'),
+      data.menuPublish.dirty ? h('button', { class: 'btn small', type: 'button', onclick: publishMenu }, 'Publish menu') : null);
+    const isMenu = appMode === 'hub' && tab === 'menu';
+    app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' + (tab === 'home' && !sub ? ' wide' : '') }, ...(tab === 'home' && !sub ? [route[2]()] : isMenu ? [crumbs, route[2]()] : [crumbs, head, route[2]()]), siteFooter())));
     window.scrollTo(0, scroll);
   }
   const settingsBody = (over = {}) => { const r = data.restaurant; return { name: r.name, cuisine: r.cuisine, category: r.category, description: r.description, service: r.service, deliveryFee: r.deliveryFee, minimum: r.minimum, preparationTime: r.preparationTime, online: r.online, openingHours: r.openingHours, image: r.image, address: r.address, phone: r.phone, deliveryAreas: r.deliveryAreas, takesBookings: r.takesBookings, ...over }; };
@@ -207,7 +218,8 @@
         h('div', { class: 'actions' }, (next[o.status] || []).map(([label, status, cls]) => h('button', { class: 'btn small ' + cls, onclick: async e => { if (status === 'Rejected' && !(await FE.confirm('Reject this order? The customer will be told.', { ok: 'Reject order', danger: true }))) return; e.target.disabled = true; try { await call('api/orders/' + o.id, { method: 'PATCH', body: { status } }); await load(true); } catch (ex) { toast(ex.message, 'err'); e.target.disabled = false; } } }, label))))) : h('div', { class: 'empty' }, orderFilter === 'active' ? 'No active orders. New orders appear here automatically.' : 'No past orders yet.'));
   }
   const r_has_menu = () => data.menuPublish.liveItems > 0;
-  /* ---------- publish the menu (draft -> live, like Just Eat) ---------- */
+
+  /* ---------- publish the menu ---------- */
   const changeText = m => [m.added ? `${m.added} new dish${m.added > 1 ? 'es' : ''}` : '', m.changed ? `${m.changed} edited` : '', m.removed ? `${m.removed} removed` : '', m.orderChanged ? 'dishes reordered' : '', m.categoriesChanged ? 'categories changed' : ''].filter(Boolean).join(', ');
   async function publishMenu() {
     const m = data.menuPublish;
@@ -227,8 +239,8 @@
   }
   const stat = (v, l) => h('div', { class: 'stat' }, h('b', null, v), h('span', null, l));
 
-  /* ---------- main picture (header) ---------- */
-  function mainPicturePanel(compact) {
+  /* ---------- main picture ---------- */
+  function mainPicturePanel() {
     const box = h('div', { class: 'panel mainpic-panel' });
     let busy = false;
     const save = async image => { await call('api/restaurant', { method: 'PUT', body: settingsBody({ image }) }); await load(true); };
@@ -237,13 +249,13 @@
       const pick = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'hidden', onchange: async e => {
         const file = e.target.files[0]; if (!file) return; busy = true; draw();
         try { const im = await readImageCrop(file, 2, 1, 2400); const u = await call('api/upload', { method: 'POST', body: { data: im.data } }); await save(u.url); toast(im.small ? 'Main picture saved. Tip: 2400 × 1200 px or bigger looks sharper.' : 'Main picture saved', 'ok'); }
-        catch (ex) { toast(ex.message, 'err'); busy = false; draw(); } } });
+        catch (ex) { toast(ex.message, 'err'); busy = false; draw(); }
+      } });
       box.replaceChildren(h('h2', { style: 'margin:0 0 4px' }, 'Main picture'),
         h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'The big picture at the top of your restaurant page and on your card in the list. Landscape 2:1, best size 2400 × 1200 px (JPG, PNG or WebP). Show your best dishes, with no people or text. The picture is cropped to fit.'),
         h('div', { class: 'mainpic', style: r.image ? `background-image:url('${r.image}')` : '' }, r.image ? '' : h('div', { class: 'mainpic-empty' }, icon('camera', 34), h('span', null, 'No main picture yet'))),
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn small', disabled: busy, onclick: () => pick.click() }, busy ? 'Uploading…' : (r.image ? 'Change main picture' : '📷 Add main picture')),
-          r.image ? h('button', { type: 'button', class: 'btn secondary small', disabled: busy, onclick: async () => { if (!(await FE.confirm('Remove your main picture?', { ok: 'Remove', danger: true }))) return; busy = true; draw(); try { await save(''); toast('Main picture removed', 'ok'); } catch (ex) { toast(ex.message, 'err'); busy = false; draw(); } } }, 'Remove') : null,
-          null), pick);
+          r.image ? h('button', { type: 'button', class: 'btn secondary small', disabled: busy, onclick: async () => { if (!(await FE.confirm('Remove your main picture?', { ok: 'Remove', danger: true }))) return; busy = true; draw(); try { await save(''); toast('Main picture removed', 'ok'); } catch (ex) { toast(ex.message, 'err'); busy = false; draw(); } } }, 'Remove') : null), pick);
     }
     draw(); return box;
   }
@@ -252,29 +264,213 @@
       h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'Dish photos'), h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'Every dish can have its own photo. Landscape 4:3, best size 1024 × 768 px. Add them in Menu/Items: press the small photo box next to a dish.'), h('button', { class: 'btn secondary small', type: 'button', onclick: () => goTab('menu') }, 'Open Menu/Items')));
   }
 
-  /* ---------- menu ---------- */
+  /* ---------- menu (Just Eat Partner Hub layout) ---------- */
+  const menuState = { subTab: 'overview', cat: '__all__', q: '' };
   function menuTab() {
-    const cats = data.categories, newCat = h('input', { class: 'in', placeholder: 'New category, e.g. Starters', maxlength: 60, style: 'max-width:280px' });
-    return h('div', null, publishBar(), mainPicturePanel(),
-      h('form', { class: 'panel', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center', onsubmit: async e => { e.preventDefault(); if (!newCat.value.trim()) return; try { await call('api/menu/categories', { method: 'POST', body: { name: newCat.value } }); await load(true); } catch (ex) { toast(ex.message, 'err'); } } },
-        h('b', null, 'Categories'), newCat, h('button', { class: 'btn small' }, 'Add category'), h('div', { class: 'spacer' }), h('button', { type: 'button', class: 'btn', onclick: () => itemDialog() }, '+ Add menu item')),
-      cats.map(c => { const items = data.menu.filter(m => m.category === c.name);
-        return h('div', { class: 'panel' }, h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, c.name), h('div', { class: 'spacer' }),
-          h('button', { class: 'btn secondary small', onclick: async () => { const n = await FE.promptText('Rename category', c.name); if (!n || n.trim() === c.name) return; try { await call('api/menu/categories/' + c.id, { method: 'PUT', body: { name: n } }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, 'Rename'),
-          h('button', { class: 'btn secondary small', onclick: async () => { if (!(await FE.confirm(`Delete category "${c.name}"?`, { ok: 'Delete category', danger: true }))) return; try { await call('api/menu/categories/' + c.id, { method: 'DELETE' }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, 'Delete')),
-          items.length ? items.map((m, idx) => h('div', { class: 'mitem' }, h('button', { class: 'thumb', type: 'button', 'aria-label': (m.photo ? 'Change photo of ' : 'Add photo for ') + m.name, onclick: () => quickPhoto(m) }, m.photo ? h('img', { src: m.photo, alt: '' }) : h('span', { class: 'ph' }, icon('camera', 22)), h('em', null, m.photo ? 'Change' : 'Add photo')),
-            h('div', { style: 'flex:1;min-width:0' }, h('b', null, m.name), ' ', m.available ? null : h('span', { class: 'pill closed' }, 'Unavailable'), h('div', { class: 'muted small' }, m.description), h('div', { class: 'small' }, ((m.variations || []).length ? 'From ' : '') + money(m.price) + (m.collectionPrice != null ? ` · collection ${money(m.collectionPrice)}` : '')), ((m.variations || []).length || (m.optionGroups || []).length) ? h('div', { class: 'small' }, h('span', { class: 'pill' }, [(m.variations || []).length ? `${m.variations.length} variation${m.variations.length > 1 ? 's' : ''}` : '', (m.optionGroups || []).length ? `${m.optionGroups.length} option group${m.optionGroups.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · '))) : null),
-            h('div', { class: 'actions', style: 'margin:0' },
-              h('button', { class: 'btn secondary small', disabled: idx === 0, 'aria-label': 'Move up', onclick: () => move(items, idx, -1) }, '↑'), h('button', { class: 'btn secondary small', disabled: idx === items.length - 1, 'aria-label': 'Move down', onclick: () => move(items, idx, 1) }, '↓'),
-              h('button', { class: 'btn secondary small', onclick: async () => { try { await call('api/menu/' + m.id, { method: 'PUT', body: { ...m, available: !m.available } }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, m.available ? 'Mark sold out' : 'Mark available'),
-              h('button', { class: 'btn small', onclick: () => itemDialog(m) }, 'Edit'),
-              h('button', { class: 'btn danger small', onclick: async () => { if (!(await FE.confirm(`Delete "${m.name}" from your menu?`, { ok: 'Delete item', danger: true }))) return; try { await call('api/menu/' + m.id, { method: 'DELETE' }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, 'Delete')))) : h('p', { class: 'muted' }, 'No items in this category yet.')); }));
+    const cats = data.categories || [];
+    if (menuState.cat !== '__all__' && !cats.some(c => c.name === menuState.cat)) {
+      menuState.cat = cats[0]?.name || '__all__';
+    }
+    const m = data.menuPublish || {};
+    const when = m.publishedAt ? new Date(m.publishedAt).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+    const topBar = h('div', { class: 'je-menu-top' },
+      h('div', null,
+        h('h1', { style: 'margin:0' }, 'Menu changes'),
+        h('div', { class: 'muted small' }, m.everPublished ? `Published ${when}` : 'Not published yet')
+      ),
+      h('div', { class: 'actions', style: 'margin:0' },
+        m.dirty ? h('button', { class: 'btn secondary small', type: 'button', onclick: discardMenu }, 'Discard') : null,
+        h('button', { class: 'btn small', type: 'button', disabled: !data.menu.some(x => x.available), onclick: publishMenu }, 'Publish')
+      )
+    );
+
+    const subTabs = h('div', { class: 'je-menu-tabs', role: 'tablist' },
+      [['overview', 'Overview'], ['groups', 'Option groups'], ['options', 'Options']].map(([k, lbl]) =>
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          'aria-selected': menuState.subTab === k ? 'true' : 'false',
+          class: 'nav-link' + (menuState.subTab === k ? ' on' : ''),
+          style: menuState.subTab === k ? 'border-bottom:3px solid var(--brand);border-radius:0;color:var(--brand-dark)' : '',
+          onclick: () => { menuState.subTab = k; draw(); }
+        }, lbl)
+      )
+    );
+
+    if (menuState.subTab !== 'overview') {
+      const allGroups = [];
+      for (const item of data.menu) {
+        for (const g of (item.optionGroups || [])) {
+          allGroups.push({ item: item.name, group: g });
+        }
+      }
+      return h('div', { class: 'je-menu-wrap' },
+        topBar,
+        subTabs,
+        h('div', { class: 'panel' },
+          h('h2', { style: 'margin:0 0 6px' }, menuState.subTab === 'groups' ? 'Option groups' : 'Options'),
+          h('p', { class: 'muted small', style: 'margin:0 0 12px' }, 'Manage sizes, toppings, and choices inside each dish editor.'),
+          allGroups.length ? allGroups.map(({ item, group }) => h('div', { class: 'mitem' },
+            h('div', { style: 'flex:1' },
+              h('b', null, group.name || 'Option group'),
+              ' ',
+              h('span', { class: 'pill' }, group.required ? 'Required' : 'Optional'),
+              h('div', { class: 'muted small' }, `Dish: ${item} · Up to ${group.max || 1} · ${(group.choices || []).map(c => c.name).filter(Boolean).join(', ') || 'No choices'}`)
+            )
+          )) : h('p', { class: 'muted', style: 'margin:0' }, 'No option groups added yet. Click Edit on any dish to add variations or options.')
+        )
+      );
+    }
+
+    const newCat = h('input', { class: 'in', placeholder: 'New category name…', maxlength: 60, style: 'margin:0 0 8px' });
+    const catSide = h('aside', { class: 'je-cat-side' },
+      h('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px' },
+        h('b', null, 'Categories'),
+        h('span', { class: 'muted small' }, String(cats.length))
+      ),
+      h('button', {
+        type: 'button',
+        class: 'chip' + (menuState.cat === '__all__' ? ' on' : ''),
+        style: 'text-align:left;border-radius:10px',
+        onclick: () => { menuState.cat = '__all__'; draw(); }
+      }, `All items (${data.menu.length})`),
+      ...cats.map(c => {
+        const count = data.menu.filter(x => x.category === c.name).length;
+        return h('button', {
+          type: 'button',
+          class: 'chip' + (menuState.cat === c.name ? ' on' : ''),
+          style: 'text-align:left;border-radius:10px',
+          onclick: () => { menuState.cat = c.name; draw(); }
+        }, `${c.name} (${count})`);
+      }),
+      h('form', {
+        style: 'margin-top:8px;padding-top:10px;border-top:1px solid var(--line)',
+        onsubmit: async e => {
+          e.preventDefault();
+          if (!newCat.value.trim()) return;
+          try {
+            const name = newCat.value.trim();
+            await call('api/menu/categories', { method: 'POST', body: { name } });
+            menuState.cat = name;
+            await load(true);
+          } catch (ex) { toast(ex.message, 'err'); }
+        }
+      }, newCat, h('button', { class: 'btn secondary small block' }, '+ Add category'))
+    );
+
+    const q = menuState.q.trim().toLowerCase();
+    const visibleCats = menuState.cat === '__all__' ? cats : cats.filter(c => c.name === menuState.cat);
+
+    const searchBox = h('input', {
+      type: 'search',
+      class: 'je-search',
+      placeholder: 'Search your menu…',
+      value: menuState.q,
+      'aria-label': 'Search your menu',
+      oninput: e => {
+        menuState.q = e.target.value;
+        const pos = e.target.selectionStart;
+        draw();
+        const el = document.querySelector('.je-search');
+        if (el) { el.focus(); if (pos != null) el.setSelectionRange(pos, pos); }
+      }
+    });
+
+    const renderItemCard = (m, idx, items) => {
+      const menuDlg = h('dialog', { class: 'odlg' });
+      const openMenu = () => {
+        menuDlg.replaceChildren(h('div', { style: 'padding:16px;min-width:240px;display:flex;flex-direction:column;gap:8px' },
+          h('b', null, m.name),
+          h('button', { class: 'btn small', type: 'button', onclick: () => { menuDlg.close(); menuDlg.remove(); itemDialog(m); } }, 'Edit item'),
+          h('button', { class: 'btn secondary small', type: 'button', onclick: () => { menuDlg.close(); menuDlg.remove(); quickPhoto(m); } }, m.photo ? 'Change photo' : 'Add photo'),
+          h('button', { class: 'btn secondary small', type: 'button', onclick: async () => { menuDlg.close(); menuDlg.remove(); try { await call('api/menu/' + m.id, { method: 'PUT', body: { ...m, available: !m.available } }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, m.available ? 'Mark sold out' : 'Mark available'),
+          h('button', { class: 'btn secondary small', type: 'button', disabled: idx === 0, onclick: () => { menuDlg.close(); menuDlg.remove(); move(items, idx, -1); } }, 'Move up'),
+          h('button', { class: 'btn secondary small', type: 'button', disabled: idx === items.length - 1, onclick: () => { menuDlg.close(); menuDlg.remove(); move(items, idx, 1); } }, 'Move down'),
+          h('button', { class: 'btn danger small', type: 'button', onclick: async () => { menuDlg.close(); menuDlg.remove(); if (!(await FE.confirm(`Delete "${m.name}" from your menu?`, { ok: 'Delete item', danger: true }))) return; try { await call('api/menu/' + m.id, { method: 'DELETE' }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, 'Delete item'),
+          h('button', { class: 'btn secondary small', type: 'button', onclick: () => { menuDlg.close(); menuDlg.remove(); } }, 'Close')
+        ));
+        document.body.append(menuDlg);
+        menuDlg.showModal();
+      };
+
+      const badgeText = !m.available ? 'Unavailable' : (m.pendingReview || m.needsReview ? 'Pending review' : '');
+      return h('article', { class: 'je-card' },
+        h('div', { class: 'je-thumb' },
+          m.photo ? h('img', { src: m.photo, alt: m.name }) : h('div', { class: 'ph', style: 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--brand-dark)' }, icon('camera', 26)),
+          badgeText ? h('span', { class: 'pill ' + (!m.available ? 'closed' : 'warn'), style: 'position:absolute;left:8px;bottom:8px' }, badgeText) : null
+        ),
+        h('div', { class: 'je-card-body' },
+          h('div', { class: 'je-card-top' },
+            h('div', null,
+              h('h3', { style: 'margin:0' }, m.name),
+              m.description ? h('p', { class: 'muted small je-desc', style: 'margin:4px 0 0' }, m.description) : null
+            ),
+            h('button', { type: 'button', class: 'btn secondary small', 'aria-label': 'More actions for ' + m.name, onclick: openMenu }, '⋮')
+          ),
+          h('div', { class: 'je-price-box' },
+            h('span', null, ((m.variations || []).length ? 'From ' : '') + money(m.price) + (m.collectionPrice != null ? ` · Col ${money(m.collectionPrice)}` : '')),
+            h('button', { type: 'button', class: 'linkbtn', style: 'margin:0', 'aria-label': 'Edit ' + m.name, onclick: () => itemDialog(m) }, '✎')
+          )
+        )
+      );
+    };
+
+    const sections = visibleCats.map(c => {
+      const items = data.menu.filter(x => x.category === c.name && (!q || (x.name + ' ' + (x.description || '')).toLowerCase().includes(q)));
+      if (q && !items.length) return null;
+      return h('section', { class: 'panel', style: 'display:flex;flex-direction:column;gap:12px' },
+        h('div', { class: 'je-cat-banner' },
+          h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
+            h('h2', { style: 'margin:0' }, c.name),
+            h('button', {
+              type: 'button',
+              class: 'btn secondary small',
+              'aria-label': 'Rename ' + c.name,
+              onclick: async () => {
+                const n = await FE.promptText('Rename category', c.name);
+                if (!n || n.trim() === c.name) return;
+                try { await call('api/menu/categories/' + c.id, { method: 'PUT', body: { name: n } }); if (menuState.cat === c.name) menuState.cat = n.trim(); await load(true); } catch (e) { toast(e.message, 'err'); }
+              }
+            }, '✎'),
+            h('button', {
+              type: 'button',
+              class: 'btn secondary small',
+              'aria-label': 'Delete ' + c.name,
+              onclick: async () => {
+                if (!(await FE.confirm(`Delete category "${c.name}"?`, { ok: 'Delete category', danger: true }))) return;
+                try { await call('api/menu/categories/' + c.id, { method: 'DELETE' }); if (menuState.cat === c.name) menuState.cat = '__all__'; await load(true); } catch (e) { toast(e.message, 'err'); }
+              }
+            }, '🗑')
+          ),
+          h('div', { class: 'actions', style: 'margin:0' },
+            h('button', { type: 'button', class: 'btn secondary small', onclick: () => itemDialog({ category: c.name }) }, '+ Add new'),
+            h('button', { type: 'button', class: 'btn secondary small', onclick: () => toast('Use ⋮ on any item to move it up or down', 'info') }, 'Reorder')
+          )
+        ),
+        items.length ? items.map((m, idx) => renderItemCard(m, idx, items)) : h('p', { class: 'muted', style: 'margin:0' }, 'No items in this category yet.')
+      );
+    }).filter(Boolean);
+
+    const mainCol = h('div', { class: 'je-cat-main' },
+      searchBox,
+      sections.length ? sections : h('div', { class: 'empty' }, 'No dishes match your search.')
+    );
+
+    return h('div', { class: 'je-menu-wrap' },
+      topBar,
+      subTabs,
+      publishBar(),
+      h('div', { class: 'je-menu-grid' }, catSide, mainCol)
+    );
   }
+
   function quickPhoto(m) {
     const pick = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', onchange: async e => {
       const file = e.target.files[0]; if (!file) return; toast('Uploading photo…');
       try { const im = await readImageCrop(file, 4, 3, 1024); const u = await call('api/upload', { method: 'POST', body: { data: im.data } }); await call('api/menu/' + m.id, { method: 'PUT', body: { ...m, photo: u.url } }); toast(im.small ? 'Photo saved. Tip: 1024 × 768 px or bigger looks sharper.' : 'Photo saved', 'ok'); await load(true); }
-      catch (ex) { toast(ex.message, 'err'); } } });
+      catch (ex) { toast(ex.message, 'err'); }
+    } });
     pick.click();
   }
   async function move(items, idx, d) {
@@ -283,6 +479,7 @@
     try { await call('api/menu/reorder', { method: 'PUT', body: { ids: [...order, ...rest] } }); await load(true); } catch (e) { toast(e.message, 'err'); }
   }
   function itemDialog(item) {
+    const isEdit = !!(item && item.id);
     const f = { name: '', description: '', price: '', collectionPrice: '', category: data.categories[0]?.name || '', allergens: '', photo: '', available: true, ...(item || {}) };
     if (f.collectionPrice == null) f.collectionPrice = '';
     f.variations = (f.variations || []).map(x => ({ name: x.name, price: x.price, collectionPrice: x.collectionPrice ?? '' }));
@@ -293,7 +490,8 @@
       const pick = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'hidden', onchange: async e => {
         const file = e.target.files[0]; if (!file) return; uploading = true; if (saveBtn) saveBtn.disabled = true; drawPhoto();
         try { const im = await readImageCrop(file, 4, 3, 1024); const r = await call('api/upload', { method: 'POST', body: { data: im.data } }); f.photo = r.url; out.replaceChildren(im.small ? h('div', { class: 'alert info small' }, 'Saved, but this photo is small. 1024 × 768 px or bigger looks sharper.') : ''); } catch (ex) { out.replaceChildren(err(ex.message)); }
-        uploading = false; if (saveBtn) saveBtn.disabled = false; drawPhoto(); } });
+        uploading = false; if (saveBtn) saveBtn.disabled = false; drawPhoto();
+      } });
       photoBox.replaceChildren(f.photo ? h('img', { src: f.photo, alt: 'Dish photo', class: 'pimg' }) : h('div', { class: 'pimg ph-empty' }, icon('camera', 34), h('span', null, 'No photo yet')),
         h('div', null, h('b', null, 'Dish photo'), h('div', { class: 'muted small' }, uploading ? 'Uploading… please wait' : 'Landscape 4:3, best size 1024 × 768 px (JPG, PNG or WebP). The photo is cropped to fit. Dishes with photos sell better.'),
           h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn small', disabled: uploading, onclick: () => pick.click() }, f.photo ? 'Change photo' : '📷 Add photo'), f.photo ? h('button', { type: 'button', class: 'btn secondary small', disabled: uploading, onclick: () => { f.photo = ''; drawPhoto(); } }, 'Remove photo') : null)), pick);
@@ -302,7 +500,6 @@
     const inp = (k, label, attrs = {}) => h('label', { class: 'f' }, label, h('input', { value: f[k] ?? '', oninput: e => { f[k] = e.target.value; }, ...attrs }));
     const priceRow = h('div', { class: 'row2' }, inp('price', 'Delivery price (£)', { type: 'number', step: '0.01', min: '0', required: true }), inp('collectionPrice', 'Collection price (£, optional)', { type: 'number', step: '0.01', min: '0' }));
     const priceNote = h('div', { class: 'muted small', style: 'margin:-4px 0 6px' });
-    /* ----- Variations (sizes) ----- */
     const varBox = h('div', { class: 'optpanel' });
     function syncPrice() {
       const has = f.variations.length > 0;
@@ -318,7 +515,6 @@
           f.variations.length ? null : h('button', { type: 'button', class: 'btn secondary small', onclick: () => { f.variations = ['Small', 'Medium', 'Large'].map(n => ({ name: n, price: f.price === '' ? '' : f.price, collectionPrice: '' })); drawVars(); } }, 'Quick start: Small / Medium / Large')));
       syncPrice();
     }
-    /* ----- Option groups (extras, toppings, sauces) ----- */
     const groupBox = h('div', { class: 'optpanel' });
     function drawGroups() {
       groupBox.replaceChildren(h('h3', { style: 'margin:0 0 2px' }, 'Options'), h('div', { class: 'muted small', style: 'margin-bottom:8px' }, 'Extras, toppings, sauces or sides the customer can add. Each group has a limit, and can be required.'),
@@ -336,8 +532,8 @@
     drawVars(); drawGroups();
     dlg.append(h('form', { method: 'dialog', onsubmit: async e => { e.preventDefault(); out.replaceChildren();
       if (!f.category) { out.replaceChildren(err('Add a menu category first.')); return; }
-      try { await call(item ? 'api/menu/' + item.id : 'api/menu', { method: item ? 'PUT' : 'POST', body: f }); dlg.close(); dlg.remove(); await load(true); } catch (ex) { out.replaceChildren(err(ex.message)); } } },
-      h('h2', null, item ? 'Edit item' : 'Add menu item'), photoBox, inp('name', 'Name', { required: true, maxlength: 100 }), h('label', { class: 'f' }, 'Description', h('textarea', { rows: 2, maxlength: 300, oninput: e => { f.description = e.target.value; } }, f.description)),
+      try { await call(isEdit ? 'api/menu/' + item.id : 'api/menu', { method: isEdit ? 'PUT' : 'POST', body: f }); dlg.close(); dlg.remove(); await load(true); } catch (ex) { out.replaceChildren(err(ex.message)); } } },
+      h('h2', null, isEdit ? 'Edit item' : 'Add menu item'), photoBox, inp('name', 'Name', { required: true, maxlength: 100 }), h('label', { class: 'f' }, 'Description', h('textarea', { rows: 2, maxlength: 300, oninput: e => { f.description = e.target.value; } }, f.description)),
       priceRow, priceNote, varBox, groupBox,
       h('label', { class: 'f' }, 'Category', h('select', { onchange: e => { f.category = e.target.value; } }, data.categories.map(c => h('option', { value: c.name, selected: c.name === f.category }, c.name)))),
       inp('allergens', 'Allergens (e.g. milk, gluten, nuts)', { maxlength: 240 }),
@@ -346,8 +542,7 @@
     document.body.append(dlg); dlg.showModal();
   }
 
-
-  /* ---------- payments: statements, fees, campaigns ---------- */
+  /* ---------- payments ---------- */
   const fmtDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const weekText = (a, b) => `${fmtDay(a)} – ${fmtDay(b)}`;
   const payPill = w => h('span', { class: 'pill ' + (w.due === 0 ? '' : w.status === 'Paid' ? 'open' : w.status === 'Marked paid' ? 'warn' : 'closed') }, w.due === 0 ? 'Nothing to pay' : w.direction === 'receive' ? (w.status === 'Paid' ? 'Paid to you' : 'First Eat will pay you') : w.status === 'Paid' ? 'Paid' : w.status === 'Marked paid' ? 'Payment reported' : 'To pay');
@@ -360,7 +555,7 @@
       put(box, h('p', { class: 'muted' }, 'Loading…'));
       try {
         const d = await call('api/payments'), unpaid = d.weeks.filter(w => w.direction === 'pay' && w.status !== 'Paid' && !w.current);
-        put(box, 
+        put(box,
           h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'How payments work'), h('p', { class: 'muted small', style: 'margin:0' }, `Customers pay you directly, in cash or by card machine. Each week (Monday to Sunday) First Eat adds up your completed orders and charges its fees (${d.rates.commission}% commission${d.rates.perOrderFee ? ', ' + money(d.rates.perOrderFee) + ' per order' : ''}${d.rates.vat ? ', plus ' + d.rates.vat + '% VAT' : ''}, and any campaigns). You pay that statement by bank transfer within ${d.rates.termsDays} days.`)),
           unpaid.length ? h('div', { class: 'alert err' }, `${unpaid.length} statement${unpaid.length > 1 ? 's' : ''} to pay: ${money(unpaid.reduce((x, w) => x + w.due, 0))} in total.`) : null,
           h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 8px' }, 'Weekly statements'), h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Week', 'Orders', 'Customers paid you', 'Amount', 'Status', ''].map(x => h('th', null, x)))),
@@ -375,11 +570,11 @@
         put(box, h('a', { href: '#', class: 'small', onclick: e => { e.preventDefault(); list(); } }, '← All statements'), h('h2', { style: 'margin:6px 0' }, 'Statement ' + weekText(s.start, s.end), s.current ? h('span', { class: 'pill warn', style: 'margin-left:8px' }, 'in progress') : null),
           h('p', { class: 'muted small' }, `Reference ${s.reference} · pay by ${fmtDay(s.dueDate)}`), FE.statementTable(s),
           pay ? h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'Pay by bank transfer'), s.status === 'Paid' ? h('div', { class: 'alert ok' }, 'First Eat has received this payment' + (s.paidOn ? ' on ' + s.paidOn : '') + '. Thank you!') :
-              [h('p', { class: 'muted small', style: 'margin:0' }, 'Transfer ' + money(s.due) + ' to First Eat and use this reference so we can match your payment.'),
-                d.bank.holder || d.bank.accountNumber || d.bank.iban ? bankBox(d.bank, s.reference) : h('div', { class: 'alert info' }, 'First Eat has not added its bank details yet. We will contact you with payment details.'),
-                d.bank.note ? h('p', { class: 'muted small' }, d.bank.note) : null,
-                s.status === 'Marked paid' ? h('div', { class: 'alert info' }, 'You told us you paid' + (s.paymentReference ? ` (${s.paymentReference})` : '') + '. First Eat will confirm when the money arrives.') :
-                  h('button', { class: 'btn', onclick: async () => { const ref = await FE.promptText('When did you send the transfer? Type the date or your bank reference.', ''); if (!ref) return; try { await call(`api/payments/${s.start}/paid`, { method: 'POST', body: { reference: ref } }); toast('Thanks! We will confirm when it arrives.', 'ok'); open(); } catch (e) { toast(e.message, 'err'); } } }, 'I have paid')]) : null,
+            [h('p', { class: 'muted small', style: 'margin:0' }, 'Transfer ' + money(s.due) + ' to First Eat and use this reference so we can match your payment.'),
+              d.bank.holder || d.bank.accountNumber || d.bank.iban ? bankBox(d.bank, s.reference) : h('div', { class: 'alert info' }, 'First Eat has not added its bank details yet. We will contact you with payment details.'),
+              d.bank.note ? h('p', { class: 'muted small' }, d.bank.note) : null,
+              s.status === 'Marked paid' ? h('div', { class: 'alert info' }, 'You told us you paid' + (s.paymentReference ? ` (${s.paymentReference})` : '') + '. First Eat will confirm when the money arrives.') :
+                h('button', { class: 'btn', onclick: async () => { const ref = await FE.promptText('When did you send the transfer? Type the date or your bank reference.', ''); if (!ref) return; try { await call(`api/payments/${s.start}/paid`, { method: 'POST', body: { reference: ref } }); toast('Thanks! We will confirm when it arrives.', 'ok'); open(); } catch (e) { toast(e.message, 'err'); } } }, 'I have paid')]) : null,
           s.direction === 'receive' ? h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'First Eat pays you'), h('p', null, `First Eat owes you ${money(-s.due)} this week (credits). It is paid to your bank account` + (d.payoutBank.accountLast4 ? ` ending ${d.payoutBank.accountLast4}` : '') + '.'),
             s.status === 'Paid' ? h('div', { class: 'alert ok' }, 'Paid' + (s.paidOn ? ' on ' + s.paidOn : '') + '.') : d.payoutBank.accountLast4 ? h('div', { class: 'alert info' }, 'Payment is pending. First Eat may contact you for your full account number.') : h('div', { class: 'alert err' }, 'Add your bank details so First Eat can pay you.'), h('button', { class: 'btn secondary', onclick: () => goTab('payments', 'bank') }, 'Bank details')) : null);
       } catch (e) { put(box, err(e.message), h('button', { class: 'btn', onclick: list }, 'Back')); }
@@ -391,7 +586,7 @@
     const box = h('div');
     call('api/payments').then(d => {
       const r = d.rates, ex = 100, fee = Math.round(ex * r.commission) / 100;
-      put(box, 
+      put(box,
         h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 8px' }, 'Your First Eat fees'),
           h('div', { class: 'strow' }, h('div', null, 'Commission', h('div', { class: 'muted small' }, 'On the food value of completed orders, after offers, promo codes and refunds. Delivery and bag fees are not charged.')), h('b', null, r.commission + '%')),
           r.perOrderFee ? h('div', { class: 'strow' }, h('div', null, 'Fee per completed order'), h('b', null, money(r.perOrderFee))) : null,
@@ -411,7 +606,7 @@
       try {
         const d = await call('api/campaigns'), active = d.campaigns.find(c => c.status === 'Active' && new Date(c.ends_at) > new Date());
         const until = d.featuredUntil ? new Date(d.featuredUntil).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-        put(box, 
+        put(box,
           h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'Featured listing'), h('p', { class: 'muted small', style: 'margin:0 0 10px' }, `Your restaurant is shown first on the customer site, with a "Sponsored" label. It costs ${money(d.pricePerDay)} per day and is added to your next weekly statement. A campaign that is cancelled early is not refunded.`),
             d.active ? h('div', { class: 'alert ok' }, '⭐ Your campaign is running until ' + until + '.') : null,
             d.active && active ? h('button', { class: 'btn danger small', onclick: async () => { if (!(await FE.confirm('Stop your campaign now? The money already charged is not refunded.', { ok: 'Stop campaign', danger: true }))) return; try { await call(`api/campaigns/${active.id}/cancel`, { method: 'POST' }); toast('Campaign stopped', 'ok'); draw(); } catch (e) { toast(e.message, 'err'); } } }, 'Stop campaign') :
@@ -456,12 +651,9 @@
   }
 
   /* ---------- home ---------- */
-  /* ---------- home (like the Just Eat Partner Hub home) ---------- */
   const shiftDay = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const londonDay = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
   const ddmm = ymd => ymd.slice(8) + '/' + ymd.slice(5, 7);
-  /* Performance score out of 100, from the last 30 days: orders accepted 40, orders completed 20, rating 25, replies to reviews 15.
-     Parts with no data yet are left out and the rest are scaled up. Returns null when there is nothing to measure. */
   function perfScore() {
     const sc = data.performance.statusCounts || {}, total = Object.values(sc).reduce((a, n) => a + n, 0), rt = data.ratings, parts = [];
     if (total) { parts.push(['Orders accepted', 40, (total - (sc.Rejected || 0)) / total], ['Orders completed', 20, (sc.Completed || 0) / total]); }
@@ -523,7 +715,8 @@
       'Terms and conditions': ['First Eat is a marketplace that lets customers order from independent restaurants.', 'Each restaurant is responsible for its menu, prices, allergen information, food safety and for completing the orders it accepts.', 'Customers pay the restaurant directly, in cash or by card machine. Restaurants pay First Eat the fees shown under Payments, by bank transfer.', 'First Eat can pause or remove a restaurant that breaks these rules.'],
       'Privacy statement': ['First Eat stores the details needed to run orders: restaurant owner email and a scrambled (hashed) password, restaurant details, and for customers their name, phone, address and order history.', 'Bank details are limited to the last 4 digits of an account number. Details are used only to run the service, are not sold, and no advertising trackers are used.', 'To have personal data removed, contact the restaurant or First Eat support.'],
       'Cookies statement': ['First Eat does not use advertising or tracking cookies.', 'Your browser keeps a small sign-in token, your basket and your postcode in local storage so the site works. They are removed when you sign out or clear your browser data.'],
-      'Cookie preferences': ['There are no optional cookies to switch on or off. Only the storage needed to sign in and keep your basket is used.'] };
+      'Cookie preferences': ['There are no optional cookies to switch on or off. Only the storage needed to sign in and keep your basket is used.']
+    };
     return h('footer', { class: 'hfoot noprint' }, h('span', { class: 'hbrand' }, h('img', { src: 'logo.png', alt: '', width: 26, height: 26 }), h('span', { class: 'word' }, 'first', h('em', null, ' eat'))),
       Object.keys(L).map(k => h('a', { href: '#', onclick: e => { e.preventDefault(); legalDialog(k, L[k]); } }, k)), h('div', { class: 'spacer' }), h('span', null, '© ' + new Date().getFullYear() + ' First Eat'));
   }
@@ -637,6 +830,7 @@
     return h('div', null, form, h('h2', { class: 'sec' }, 'Refund history'), refundState.rows === null ? h('div', { class: 'empty' }, 'Loading…') : refundState.rows.length ? h('div', { class: 'pcard', style: 'overflow-x:auto' }, h('table', { class: 'ptable' }, h('thead', null, h('tr', null, ['Date', 'Order', 'Customer', 'Amount', 'Reason'].map(t => h('th', null, t)))),
       h('tbody', null, refundState.rows.map(x => h('tr', null, h('td', null, dateTime(x.createdAt)), h('td', null, x.orderId), h('td', null, x.customerName), h('td', null, h('b', null, money(x.amount))), h('td', null, x.reason || '–')))))) : h('div', { class: 'empty' }, 'No refunds recorded.'));
   }
+
   /* ---------- invoices ---------- */
   const inv = { month: '', data: null, loading: false };
   async function fetchInvoice() {
@@ -665,7 +859,7 @@
   /* ---------- opening hours ---------- */
   function hoursTab() {
     const r = data.restaurant, hrs = r.openingHours.map(d => ({ ...d })), out = h('div');
-    const rows = h('div'); 
+    const rows = h('div');
     function drawRows() {
       rows.replaceChildren(...hrs.map((d, i) => h('div', { class: 'hours' }, h('b', null, DAYS[i].slice(0, 3)), h('input', { class: 'in', type: 'time', value: d.open, style: 'margin:0', 'aria-label': DAYS[i] + ' opens', oninput: e => { d.open = e.target.value; } }), h('input', { class: 'in', type: 'time', value: d.close, style: 'margin:0', 'aria-label': DAYS[i] + ' closes', oninput: e => { d.close = e.target.value; } }),
         h('label', { class: 'switch small' }, h('input', { type: 'checkbox', checked: d.closed, onchange: e => { d.closed = e.target.checked; } }), 'Closed'))));
@@ -690,7 +884,7 @@
         out, h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn' }, 'Save'))));
   }
 
-  /* ---------- delivery: method, area, charges, areas and charges ---------- */
+  /* ---------- delivery ---------- */
   function savePage(over, okMsg) { return async () => { await call('api/restaurant', { method: 'PUT', body: settingsBody(over) }); toast(okMsg, 'ok'); await load(true); }; }
   function methodTab() {
     const r = data.restaurant; let svc = r.service; const out = h('div'), box = h('div', { class: 'mgrid' });
@@ -729,8 +923,7 @@
 
   /* ---------- settings ---------- */
   function settingsTab() {
-    const r = data.restaurant, f = { name: r.name, cuisine: r.cuisine, category: r.category, description: r.description, phone: r.phone, address: r.address, image: r.image, takesBookings: r.takesBookings, online: r.online }, out = h('div'), cover = h('img', { alt: '', style: 'width:100%;max-width:360px;height:140px;object-fit:cover;border-radius:12px;' + (f.image ? '' : 'display:none') });
-    if (f.image) cover.src = f.image;
+    const r = data.restaurant, f = { name: r.name, cuisine: r.cuisine, category: r.category, description: r.description, phone: r.phone, address: r.address, image: r.image, takesBookings: r.takesBookings, online: r.online }, out = h('div');
     const inp = (k, label, attrs = {}) => h('label', { class: 'f' }, label, h('input', { value: f[k] ?? '', oninput: e => { f[k] = e.target.value; }, ...attrs }));
     return h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); out.replaceChildren();
       try { await call('api/restaurant', { method: 'PUT', body: settingsBody(f) }); toast('Settings saved', 'ok'); await load(true); } catch (ex) { out.replaceChildren(err(ex.message)); } } },
@@ -778,7 +971,8 @@
       [!today.closed, `Open today (${today.closed ? 'closed' : today.open + '–' + today.close})`, 'Today is marked as closed in your opening hours.', () => goTab('management', 'hours')],
       [r.openNow, 'Taking orders right now', 'Outside opening hours, past the last-order cut-off, paused or offline.', () => goTab('management', 'ordertime')],
       [!!(r.phone && r.address), 'Phone and address filled in', 'Customers need to know where you are and how to reach you.', () => goTab('settings', 'account')],
-      [!!r.description, 'Description added', 'A short description helps customers choose you.', () => goTab('settings', 'account')]];
+      [!!r.description, 'Description added', 'A short description helps customers choose you.', () => goTab('settings', 'account')]
+    ];
     const critical = checks.slice(0, 5), ready = critical.every(c => c[0]);
     return h('div', null, h('div', { class: 'pcard', style: 'border-left:6px solid ' + (ready ? 'var(--ok)' : 'var(--bad)') }, h('h2', { style: 'margin:0 0 4px' }, ready ? '✅ Ready to receive orders' : '⚠️ Not receiving orders right now'), h('p', { class: 'muted', style: 'margin:0' }, ready ? 'Customers can find you and place orders.' : 'Fix the items marked below.')),
       h('div', { class: 'pcard' }, checks.map(([okv, t, hint, fn]) => h('div', { class: 'avail' }, h('span', { style: 'font-size:1.2rem' }, okv ? '✅' : '⚠️'), h('span', { style: 'flex:1' }, h('b', null, t), okv ? null : h('div', { class: 'muted small' }, hint)), !okv && fn ? h('button', { class: 'btn small secondary', onclick: fn }, 'Fix') : null))),
@@ -843,6 +1037,7 @@
       d.couriers.length ? h('div', { class: 'pcard bars' }, h('h2', { style: 'margin:0 0 8px' }, 'Deliveries per courier'), d.couriers.map(c => h('div', { class: 'brow' }, h('span', { class: 'lbl', style: 'width:auto;min-width:110px;max-width:40%' }, c.name), h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(c.deliveries / maxN * 100)}%` })), h('span', { class: 'n', style: 'width:auto;min-width:90px' }, `${c.deliveries} · ${money(c.value)}`)))) : h('div', { class: 'empty' }, 'No couriers yet.'),
       h('p', { class: 'muted small' }, 'Counts completed delivery orders that had a courier assigned. Assign couriers in the Delivery Dashboard.'));
   }
+
   /* ---------- settings: users, business, tax, bank ---------- */
   function usersTab() {
     const f = { current: '', password: '', confirm: '', signOutOthers: true }, out = h('div');
@@ -877,7 +1072,8 @@
     ['How do I use my own delivery drivers?', 'Courier App > Manage Couriers to add them, then Delivery Dashboard to assign a courier to each delivery and mark it delivered.'],
     ['How do I record a refund?', 'Management > Refunds. First Eat does not move money; you return it to the customer yourself and record it here so invoices stay correct.'],
     ['How do customers pay?', 'There is no online payment. Customers pay you by cash or card when the order is delivered or collected.'],
-    ['How do I change my password?', 'Settings > Users and permissions > Change password.']];
+    ['How do I change my password?', 'Settings > Users and permissions > Change password.']
+  ];
   const faqState = { q: '' };
   function faqList(searchable) {
     const list = h('div'); const draw2 = () => { const q = searchable ? faqState.q.trim().toLowerCase() : '', rows = FAQS.filter(([a, b]) => !q || (a + ' ' + b).toLowerCase().includes(q)); list.replaceChildren(...(rows.length ? rows.map(([qq, a]) => h('details', { class: 'pcard faq' }, h('summary', null, qq), h('p', { class: 'muted' }, a))) : [h('div', { class: 'empty' }, 'No answers match. Try different words, or send us a support request.')])); };
@@ -906,7 +1102,7 @@
         h('button', { class: 'btn small danger', onclick: async () => { if (!(await FE.confirm('Sign out of every device, including this one?', { ok: 'Sign out everywhere', danger: true }))) return; try { await call('api/partner/logout-all', { method: 'POST' }); } catch {} signOut(); } }, 'Sign out everywhere')));
   }
 
-  /* ---------- more from First Eat: Partner Hub / First Eat Shop / Knowledge Centre ---------- */
+  /* ---------- more from First Eat ---------- */
   let appMode = 'hub', shopPage = 'products';
   const kc = { view: 'home', cat: null, id: null, q: '' };
   const MODES = [['hub', 'Partner Hub', 'store', 'Run your restaurant'], ['shop', 'First Eat Shop', 'basket', 'Packaging and supplies'], ['kc', 'Knowledge Centre', 'book', 'Guides and how-tos']];
@@ -927,7 +1123,6 @@
     if (m === 'shop') { shopPage = opts.page || 'products'; shop.orders = null; } if (m === 'kc') Object.assign(kc, { view: 'home', cat: null, id: null, q: '' }, opts.kc || {});
     if (!data) return; draw(); window.scrollTo(0, 0);
   }
-  /* open a hub page from a Knowledge Centre button: [label, mode, tab, sub] */
   const kcGo = (mode, t, s) => { if (mode === 'shop') return setMode('shop'); appMode = 'hub'; goTab(t, s); };
   function modeShell(side, crumbParts, title, desc, body) {
     const crumbs = h('div', { class: 'crumbs noprint' }, crumbParts.map((c, i) => [i ? h('span', { class: 'sep' }, '›') : null, c.go ? h('a', { href: '#', onclick: e => { e.preventDefault(); c.go(); } }, c.t) : c.t]));
@@ -1023,7 +1218,7 @@
       more.length ? [h('h2', { class: 'sec' }, 'More in ' + cat[1]), kcListView(more)] : null);
   }
 
-  /* ---------- Year in Review (story-style highlights, like the Just Eat Partner Hub) ---------- */
+  /* ---------- Year in Review ---------- */
   const yearState = { year: null, data: null, loading: false, err: '' };
   const fInt = n => Number(n).toLocaleString('en-GB');
   const fMoney = n => '£' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
