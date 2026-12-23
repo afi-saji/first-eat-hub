@@ -400,3 +400,48 @@ body.partner .je-price-box{display:inline-flex;align-items:center;gap:10px;borde
 .je-badge.pending{background:#f7df8b;color:#2c2408}
 .je-badge.closed{background:#fde2e2;color:#8a1c1c}
 .je-edit-ico{background:none;border:0;cursor:pointer;font-size:1rem}
+/* ---- Partner Hub (I Grill) typography & banner polish ---- */
+body.partner{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1f2430;background:#fcfbfa}
+.homejt h1{font-weight:500;font-size:2rem;letter-spacing:-.015em;color:#2b2723}
+.homejt h2{font-weight:500;font-size:1.38rem;letter-spacing:-.01em;color:#2b2723}
+.homejt h3,.hrating h3{font-weight:500;color:#2b2723}
+.hname{font-weight:500;font-size:1.08rem;color:#2b2723}
+
+/* Stats & numbers = 400 (light/regular) */
+.hval,.hscore b,.stat b,.score .big,.cart-title,.cart-empty h4{font-weight:400!important}
+.hval{font-size:2.05rem;line-height:1.15;color:#1f2430}
+.hscore b{font-size:2.05rem;line-height:1.1;color:#1f2430}
+.hdelta{font-weight:400;font-size:.92rem}
+.hdelta.up{color:#1b7a43}.hdelta.down{color:#c62828}
+.hprev{font-weight:400;color:#55514b}
+
+/* Top cards & switch */
+.hcard{border:1px solid #ece8e2;border-radius:14px;box-shadow:0 1px 4px rgba(20,24,40,.05)}
+.hcard span{font-weight:500;font-size:.88rem}
+.hcard b{font-size:1.05rem;color:#1f2430}
+
+/* Tax / alert banner */
+.tax-banner,.yrbanner{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:#f5f2ef;border:1px solid #ebe5df;border-radius:14px;padding:18px 22px;margin:20px 0 0
+}
+.tax-banner .left{display:flex;align-items:center;gap:16px;flex:1;min-width:260px}
+.tax-banner .ico-box{width:54px;height:54px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex:none}
+.tax-banner h3{margin:0 0 4px;font-size:1.15rem;font-weight:500;color:#1f2430}
+.tax-banner p{margin:0;font-size:.9rem;color:#4b5563;font-weight:400}
+.tax-banner .cta,.yrbanner .btn{background:#ff6b00;color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:500;cursor:pointer;text-decoration:none}
+.tax-banner .cta:hover,.yrbanner .btn:hover{background:#d95a00}
+
+/* Tips / Blog post badges */
+.hbadge,.blog-pill{
+  display:inline-block;background:#efece8;color:#3b3733;border-radius:8px;
+  padding:4px 10px;font-size:.8rem;font-weight:500
+}
+.htips .htip b{font-weight:500;font-size:1.02rem;color:#1f2430}
+.hlink b,.hhelp b{font-weight:500;color:#1f2430}
+
+/* Sidebar & header cleanup */
+.side button{font-weight:400;color:#3b4150}
+.side button.on{font-weight:500;color:#d95a00;background:#fff1e6}
+.phtop .ptitle{font-weight:500;color:#ff6b00}
+.pill-btn{font-weight:500;border-color:#e5e7eb}
