@@ -411,3 +411,44 @@ body.partner .homejt .hhelp span {
     grid-template-columns: 1fr !important;
   }
 }
+/* Final Partner Hub Home & Shell override */
+body.partner .shell{
+  display:grid !important;
+  grid-template-columns:96px minmax(0,1fr) !important;
+  align-items:start !important;
+  width:100% !important;
+}
+body.partner .content{
+  flex:none !important;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  margin:0 !important;
+}
+body.partner .homejt .hlower{
+  display:grid !important;
+  grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) !important;
+  gap:28px !important;
+  padding:28px 24px 0 !important;
+  width:100% !important;
+}
+body.partner .homejt .hlower > div,
+body.partner .homejt .htips,
+body.partner .homejt .htip,
+body.partner .homejt .hhelp{
+  min-width:0 !important;
+  max-width:100% !important;
+  width:100% !important;
+}
+body.partner .homejt .htip{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:14px !important;
+}
+@media(max-width:900px){
+  body.partner .shell,
+  body.partner .homejt .hlower{
+    grid-template-columns:1fr !important;
+  }
+}
