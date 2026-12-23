@@ -368,6 +368,49 @@ button.hcard{cursor:pointer}div.hcard{cursor:default}
 .side button .ico svg{width:23px;height:23px}
 @media(max-width:760px){.content.wide .hhero{padding:20px 14px 28px}.content.wide .hlower{padding:24px 14px 0}.content.wide .yrbanner{margin:16px 14px 0}}
 
+/* Menu/Items page (Just Eat style) */
+.je-menu-wrap{max-width:1280px}
+.je-menu-hero{background:#fff;border:1px solid #e6e3df;border-radius:12px;padding:18px 20px}
+.je-menu-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.je-publish-btn,.je-add-orange{background:#f36805;border-color:#f36805;color:#fff}
+.je-add-orange{border-radius:8px;padding:10px 18px;font-weight:600}
+.je-publish-btn:disabled{background:#d9d4cd;border-color:#d9d4cd;color:#fff}
+.je-about-panel{margin-top:14px;border-top:1px solid #efece8;padding-top:10px}
+.je-about-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:4px 0;font-weight:600;cursor:pointer;color:inherit}
+.je-about-body{padding-top:6px;line-height:1.5}
+.je-menu-tabs{display:flex;gap:24px;border-bottom:1px solid #e6e3df;margin-top:14px}
+.je-tab-btn{background:none;border:0;border-bottom:3px solid transparent;padding:10px 2px;font-weight:600;cursor:pointer;color:#5f5b56}
+.je-tab-btn.on{color:#f36805;border-bottom-color:#f36805}
+.je-menu-grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}
+.je-cat-side{background:#fff;border:1px solid #e6e3df;border-radius:12px;padding:14px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
+.je-cat-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.je-add-cat-btn{width:100%;justify-content:center;margin-bottom:8px}
+.je-cat-item{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:10px 12px;font-weight:600;cursor:pointer;color:#222;line-height:1.3;word-break:break-word}
+.je-cat-item:hover{background:#faf8f5}
+.je-cat-item.on{background:#fff3ea;color:#c94d00;border-left-color:#f36805}
+.jcatrow{display:flex;align-items:center;gap:4px}.jcatrow .je-cat-item{flex:1;min-width:0}.jcatmv{display:flex;gap:3px;flex:none}
+.je-search-wrap{position:relative;margin-bottom:16px}
+.je-search-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
+.jstatus{margin-top:12px;padding:10px 14px;border-radius:10px;font-size:.92rem}.jstatus.warn{background:#fff6e0;color:#6e4a00;border:1px solid #f3dca0}.jstatus.ok{background:#e8f6ee;color:#1b5e38;border:1px solid #b9e3c9}
+.jhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}.jhead .btn.on{background:#222;color:#fff}
+.jgroup-title{margin:20px 0 8px;font-size:1.1rem}
+.jgroup[hidden],.jmi[hidden]{display:none}
+.jmi{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #e6e3df;border-radius:12px;padding:12px;margin-bottom:10px}
+.jmi.off{background:#faf8f5}.jmi.off .jmi-thumb,.jmi.off .jmi-body{opacity:.6}
+.jmi-thumb{flex:none;width:96px;height:72px;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--brand-soft);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--brand-dark)}
+.jmi-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.jmi-body{flex:1;min-width:0}
+.jmi-name{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.jmi-desc{margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jmi-price{margin-top:4px;font-weight:600}
+.jmi-side{position:relative;display:flex;align-items:center;gap:10px;flex:none}
+.hswitch.jsmall{width:46px;height:26px;padding:2px}.hswitch.jsmall i{width:22px;height:22px}
+.jkebab{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.2rem;line-height:1;cursor:pointer}
+.jpop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:#fff;border:1px solid #e6e3df;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);min-width:190px;padding:6px;display:flex;flex-direction:column}
+.jpop button{background:none;border:0;text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer}.jpop button:hover{background:var(--bg)}.jpop button.danger{color:var(--bad)}
+.jempty{padding:18px;text-align:center;background:#fff;border:1px dashed #d9d4cd;border-radius:12px}
+@media(max-width:860px){.je-menu-grid{grid-template-columns:1fr}.je-cat-side{position:static;max-height:none}.jmi{flex-wrap:wrap}.jmi-side{margin-left:auto}}
+
 /* ===== Extras kept from your customised version (storefront highlights, promo strip, photo zoom, Just Eat style Menu page) =====
    These classes are used only by your customised scripts. They are added AFTER the full stylesheet, so they never replace it. */
 :root{--promo:#f7b500}
@@ -406,25 +449,3 @@ button.hcard{cursor:pointer}div.hcard{cursor:default}
 .zoom-x{position:fixed;top:18px;right:18px;width:42px;height:42px;border-radius:999px;border:0;background:#fff;color:var(--ink);font-size:1.5rem;cursor:pointer}
 @media(max-width:1024px){.fe-highlights-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:680px){.fe-highlights-grid,.menu-sec .fe-sec-grid{grid-template-columns:1fr}}
-
-/* Just Eat Partner Hub Menu Changes layout */
-.je-menu-wrap{max-width:1280px}
-.je-menu-hero{background:#fff;border:1px solid #e6e3df;border-radius:12px;padding:18px 20px}
-.je-menu-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.je-publish-btn{background:#f36805;border-color:#f36805;color:#fff}
-.je-about-panel{margin-top:14px;border-top:1px solid #efece8;padding-top:10px}
-.je-about-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:4px 0;font-weight:600;cursor:pointer;color:inherit}
-.je-about-body{padding-top:6px;line-height:1.5}
-.je-menu-tabs{display:flex;gap:24px;border-bottom:1px solid #e6e3df;margin-top:14px}
-.je-tab-btn{background:none;border:0;border-bottom:3px solid transparent;padding:10px 2px;font-weight:600;cursor:pointer;color:#5f5b56}
-.je-tab-btn.on{color:#f36805;border-bottom-color:#f36805}
-.je-add-orange{background:#f36805;border-color:#f36805;color:#fff;border-radius:8px;padding:10px 18px;font-weight:600}
-.je-menu-grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}
-.je-cat-side{background:#fff;border:1px solid #e6e3df;border-radius:12px;padding:14px;position:sticky;top:16px}
-.je-cat-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.je-add-cat-btn{width:100%;justify-content:center;margin-bottom:8px}
-.je-cat-item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;font-weight:600;cursor:pointer;color:#222}
-.je-cat-item.on{background:#fff3ea;color:#c94d00;border-left:3px solid #f36805}
-.je-search-wrap{position:relative;margin-bottom:16px}
-.je-search-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
-@media(max-width:860px){.je-menu-grid{grid-template-columns:1fr}.je-cat-side{position:static}}
