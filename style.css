@@ -366,3 +366,48 @@ body.partner .je-card{display:grid!important;grid-template-columns:132px minmax(
 body.partner .je-thumb,body.partner .je-thumb img,body.partner .je-card>img{width:132px!important;height:99px!important;max-width:132px!important;object-fit:cover!important}
 body.partner .je-cat-banner h2,body.partner .je-card-top h3,body.partner .je-desc,body.partner .hlink>div{white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important}
 @media(max-width:820px){body.partner .je-menu-grid,body.partner .je-card{grid-template-columns:1fr!important}}
+body.partner .homejt .hlower,
+body.partner .homejt .hgrid,
+body.partner .homejt .hstats {
+  display: grid !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+body.partner .homejt .hlower {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) !important;
+  gap: 28px !important;
+  padding: 28px 24px 0 !important;
+}
+body.partner .homejt .hlower > div,
+body.partner .homejt .htips,
+body.partner .homejt .htip,
+body.partner .homejt .hhelp {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+body.partner .homejt .htip {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+}
+body.partner .homejt .htip > div {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+body.partner .homejt .htip b,
+body.partner .homejt .htip p,
+body.partner .homejt .hhelp b,
+body.partner .homejt .hhelp span {
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+@media (max-width: 900px) {
+  body.partner .homejt .hlower,
+  body.partner .homejt .hgrid,
+  body.partner .homejt .hstats {
+    grid-template-columns: 1fr !important;
+  }
+}
