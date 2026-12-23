@@ -236,7 +236,7 @@
     }
 
     function openPhotoZoom(photoUrl, title) {
-      if (!photoUrl) return;
+      if (!photoUrl) return toast(title || 'No photo available', 'info');
       const z = h('div', { class: 'zoom-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title + ' photo zoom', onclick: () => closeZoom() });
       const closeBtn = h('button', { class: 'zoom-x', type: 'button', 'aria-label': 'Close zoom', onclick: e => { e.stopPropagation(); closeZoom(); } }, '×');
       const img = h('img', { src: photoUrl, alt: title, onclick: e => e.stopPropagation() });
@@ -582,7 +582,23 @@
         h('div', { class: 'fe-sec-grid' }, filteredMenu.filter(m => m.category === c).map(m =>
           h('div', { class: 'item', onclick: () => canOrder && add(m) },
             h('div', { class: 'info' },
-              h('h3', { style: 'margin:0' }, m.name),
+              h('div', { class: 'item-top' },
+                h('h3', { style: 'margin:0' }, m.name),
+                h('div', { class: 'item-actions' },
+                  h('button', {
+                    type: 'button',
+                    class: 'info-btn',
+                    'aria-label': 'More info about ' + m.name,
+                    onclick: e => {
+                      e.stopPropagation();
+                      if (m.photo) openPhotoZoom(m.photo, m.name);
+                      else if (m.description) toast(m.description, 'info');
+                      else openOptions(m);
+                    }
+                  }, 'ⓘ'),
+                  h('span', { class: 'plus-btn', 'aria-hidden': 'true' }, '+')
+                )
+              ),
               m.description ? h('p', null, m.description) : null,
               m.allergens ? h('div', { class: 'allergen' }, '⚠ Allergens: ' + m.allergens) : null,
               h('div', { class: 'price' }, (m.variations || []).length ? 'From ' + money(fromPrice(m)) : money(priceOf(m)), !(m.variations || []).length && cart.type === 'Collection' && m.collectionPrice != null ? h('span', { class: 'muted small' }, ' (collection price)') : null),
@@ -608,8 +624,12 @@
     const info = h('div', { class: 'panel' }, h('h2', null, 'Info'), r.address ? h('p', null, '📍 ' + r.address) : null, r.phone ? h('p', null, '📞 ' + r.phone) : null, r.deliveryAreas ? h('p', { class: 'small muted' }, 'Delivers to: ' + r.deliveryAreas) : null,
       h('div', { class: 'small' }, r.openingHours.map((d, i) => h('div', null, h('b', null, dayNames[i] + ' '), d.closed ? 'Closed' : d.open + '–' + d.close))));
     const reviews = h('div', { class: 'panel' }, h('h2', null, 'Reviews ', stars(r.rating, r.reviews)), r.reviewList.length ? r.reviewList.map(v => h('div', { class: 'review' }, h('div', null, h('b', null, v.customerName), ' ', h('span', { class: 'rating' }, '★'.repeat(v.rating)), ' ', h('span', { class: 'muted small' }, dateTime(v.createdAt))), v.comment ? h('p', { style: 'margin:4px 0' }, v.comment) : null, (v.tags || []).length ? h('div', { class: 'rtags' }, v.tags.map(t => FE.tagChip(t))) : null, v.reply ? h('div', { class: 'reply' }, h('b', null, 'Restaurant reply: '), v.reply) : null)) : h('p', { class: 'muted' }, 'No reviews yet. Order and be the first!'));
+    const feeParts = [];
+    if (r.service !== 'Collection') feeParts.push('Delivery ' + range([Number(r.deliveryFee) || 0, ...Object.values(r.areaFees || {}).map(Number).filter(Number.isFinite)]));
+    if (r.bagFee > 0) feeParts.push('Bag ' + money(r.bagFee));
     const head = h('div', { class: 'rhead' }, h('div', { class: 'cover', style: r.image ? `background-image:url('${r.image}')` : '' }), h('div', { class: 'wrap' }, h('a', { href: '#/', class: 'small' }, '← All restaurants'), h('h1', { style: 'margin:6px 0' }, r.name),
-      h('div', { class: 'muted' }, r.cuisine + (r.description ? ' · ' + r.description : '')), h('div', { class: 'meta' }, stars(r.rating, r.reviews), h('span', null, '⏱ ' + r.time), r.minimum ? h('span', null, 'Min order ' + money(r.minimum)) : null, r.service !== 'Collection' ? h('span', null, r.deliveryFee ? money(r.deliveryFee) + ' delivery' : 'Free delivery') : null, r.openNow ? h('span', { class: 'pill open' }, 'Open · ' + r.todayHours) : h('span', { class: 'pill closed' }, 'Closed'))));
+      h('div', { class: 'muted' }, r.cuisine + (r.description ? ' · ' + r.description : '')), h('div', { class: 'meta' }, stars(r.rating, r.reviews), h('span', null, '⏱ ' + r.time), r.minimum ? h('span', null, 'Min order ' + money(r.minimum)) : null, r.service !== 'Collection' ? h('span', null, r.deliveryFee ? money(r.deliveryFee) + ' delivery' : 'Free delivery') : null, r.openNow ? h('span', { class: 'pill open' }, 'Open · ' + r.todayHours) : h('span', { class: 'pill closed' }, 'Closed')),
+      feeParts.length ? h('div', { class: 'fe-fees-strip' }, h('u', null, 'Fees:'), ' ', feeParts.join(' • '), ' • Fees apply, add to basket to see total price') : null));
     setView(head, h('div', { class: 'wrap layout' }, leftCol, cartBox),
       h('a', { class: 'btn fab', href: '#', onclick: e => { e.preventDefault(); cartBox.scrollIntoView({ behavior: 'smooth' }); } }, '🛒 View basket'));
     drawMenu(); drawCart(); drawLeft();
