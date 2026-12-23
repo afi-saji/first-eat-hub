@@ -87,7 +87,7 @@
     }
 
     function open(item, onAdd) {
-      if (!elBack) return;
+      if (!elBack || !item || (!item.name && item.price == null)) return;
       state = { item, qty: 1, selectedOpts: new Map(), onAdd };
       render();
       elBack.classList.add('open');
@@ -533,8 +533,9 @@
       const cats = r.categories.filter(c => filteredMenu.some(m => m.category === c));
       const pills = ['Highlights', ...cats];
 
-      const promoRow = (r.offers && r.offers.length)
-        ? h('div', { class: 'fe-promo-row' }, r.offers.map(o => h('div', { class: 'fe-promo-card' }, '🏷 ' + o.label)))
+      const validOffers = (r.offers || []).filter(o => o && o.label);
+      const promoRow = validOffers.length
+        ? h('div', { class: 'fe-promo-row' }, validOffers.map(o => h('div', { class: 'fe-promo-card' }, '🏷 ' + o.label)))
         : null;
 
       const searchEl = h('div', { class: 'fe-search-box' },
@@ -609,11 +610,9 @@
         ))
       ));
 
+      const menuChildren = [promoRow, searchEl, pills.length ? nav : null, hlSec].filter(Boolean);
       menuBox.replaceChildren(
-        promoRow,
-        searchEl,
-        pills.length ? nav : '',
-        hlSec,
+        ...menuChildren,
         ...(catSecs.length ? catSecs : [h('div', { class: 'empty' }, r.menu.length ? 'No items match your search.' : 'This menu is empty right now.')])
       );
     }
