@@ -265,57 +265,24 @@
   }
 
   /* ---------- menu (Just Eat Partner Hub layout) ---------- */
-  const menuState = { subTab: 'overview', cat: '__all__', q: '', aboutOpen: false };
+  const menuState = { subTab: 'overview', cat: '__all__', q: '' };
   function menuTab() {
     const cats = data.categories || [];
     if (menuState.cat !== '__all__' && !cats.some(c => c.name === menuState.cat)) {
       menuState.cat = cats[0]?.name || '__all__';
     }
     const m = data.menuPublish || {};
-    const when = m.publishedAt
-      ? new Date(m.publishedAt).toLocaleString('en-GB', {
-          timeZone: 'Europe/London',
-          hour: '2-digit',
-          minute: '2-digit',
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        })
-      : '';
+    const when = m.publishedAt ? new Date(m.publishedAt).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
-    const aboutBox = h('div', { class: 'je-about-panel' },
-      h('button', {
-        type: 'button',
-        class: 'je-about-toggle',
-        'aria-expanded': menuState.aboutOpen ? 'true' : 'false',
-        onclick: () => { menuState.aboutOpen = !menuState.aboutOpen; draw(); }
-      },
-        h('span', null, 'ⓘ About menu changes'),
-        h('span', null, menuState.aboutOpen ? '⌃' : '⌄')
+    const topBar = h('div', { class: 'je-menu-top' },
+      h('div', null,
+        h('h1', { style: 'margin:0' }, 'Menu changes'),
+        h('div', { class: 'muted small' }, m.everPublished ? `Published ${when}` : 'Not published yet')
       ),
-      menuState.aboutOpen
-        ? h('div', { class: 'muted small je-about-body' },
-            'Edits stay in draft until you press Publish. Item availability (sold out) updates immediately, while new items or major edits may show as Pending review.')
-        : null
-    );
-
-    const topBar = h('div', { class: 'je-menu-hero' },
-      h('div', { class: 'je-menu-top' },
-        h('div', null,
-          h('h1', { style: 'margin:0' }, 'Menu changes'),
-          h('div', { class: 'muted small' }, m.everPublished ? `Last published ${when}` : 'Not published yet')
-        ),
-        h('div', { class: 'actions', style: 'margin:0' },
-          m.dirty ? h('button', { class: 'btn secondary small', type: 'button', onclick: discardMenu }, 'Discard') : null,
-          h('button', {
-            class: 'btn small je-publish-btn',
-            type: 'button',
-            disabled: !data.menu.some(x => x.available) || !m.dirty,
-            onclick: publishMenu
-          }, '⬆ Publish')
-        )
-      ),
-      aboutBox
+      h('div', { class: 'actions', style: 'margin:0' },
+        m.dirty ? h('button', { class: 'btn secondary small', type: 'button', onclick: discardMenu }, 'Discard') : null,
+        h('button', { class: 'btn small', type: 'button', disabled: !data.menu.some(x => x.available), onclick: publishMenu }, 'Publish')
+      )
     );
 
     const subTabs = h('div', { class: 'je-menu-tabs', role: 'tablist' },
@@ -324,7 +291,8 @@
           type: 'button',
           role: 'tab',
           'aria-selected': menuState.subTab === k ? 'true' : 'false',
-          class: 'je-tab-btn' + (menuState.subTab === k ? ' on' : ''),
+          class: 'nav-link' + (menuState.subTab === k ? ' on' : ''),
+          style: menuState.subTab === k ? 'border-bottom:3px solid var(--brand);border-radius:0;color:var(--brand-dark)' : '',
           onclick: () => { menuState.subTab = k; draw(); }
         }, lbl)
       )
@@ -355,27 +323,29 @@
       );
     }
 
-    const addNewHero = h('div', { style: 'margin:14px 0 18px' },
-      h('button', {
-        type: 'button',
-        class: 'btn je-add-orange',
-        onclick: () => itemDialog({ category: menuState.cat !== '__all__' ? menuState.cat : (cats[0]?.name || '') })
-      }, '+ Add new')
-    );
-
     const newCat = h('input', { class: 'in', placeholder: 'New category name…', maxlength: 60, style: 'margin:0 0 8px' });
     const catSide = h('aside', { class: 'je-cat-side' },
-      h('div', { class: 'je-cat-head' },
+      h('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px' },
         h('b', null, 'Categories'),
-        h('button', {
-          type: 'button',
-          class: 'linkbtn',
-          style: 'margin:0',
-          onclick: () => toast('Use ⋮ on any item to reorder, or manage categories below', 'info')
-        }, '☰ Reorder')
+        h('span', { class: 'muted small' }, String(cats.length))
       ),
+      h('button', {
+        type: 'button',
+        class: 'chip' + (menuState.cat === '__all__' ? ' on' : ''),
+        style: 'text-align:left;border-radius:10px',
+        onclick: () => { menuState.cat = '__all__'; draw(); }
+      }, `All items (${data.menu.length})`),
+      ...cats.map(c => {
+        const count = data.menu.filter(x => x.category === c.name).length;
+        return h('button', {
+          type: 'button',
+          class: 'chip' + (menuState.cat === c.name ? ' on' : ''),
+          style: 'text-align:left;border-radius:10px',
+          onclick: () => { menuState.cat = c.name; draw(); }
+        }, `${c.name} (${count})`);
+      }),
       h('form', {
-        style: 'margin-bottom:10px',
+        style: 'margin-top:8px;padding-top:10px;border-top:1px solid var(--line)',
         onsubmit: async e => {
           e.preventDefault();
           if (!newCat.value.trim()) return;
@@ -386,47 +356,26 @@
             await load(true);
           } catch (ex) { toast(ex.message, 'err'); }
         }
-      },
-        h('button', {
-          type: 'button',
-          class: 'btn secondary small je-add-cat-btn',
-          onclick: () => {
-            if (!newCat.value.trim()) return newCat.focus();
-            newCat.form.requestSubmit();
-          }
-        }, '+ Add category'),
-        newCat
-      ),
-      ...cats.map(c => {
-        const active = menuState.cat === c.name;
-        return h('button', {
-          type: 'button',
-          class: 'je-cat-item' + (active ? ' on' : ''),
-          onclick: () => { menuState.cat = c.name; draw(); }
-        }, c.name);
-      })
+      }, newCat, h('button', { class: 'btn secondary small block' }, '+ Add category'))
     );
 
     const q = menuState.q.trim().toLowerCase();
     const visibleCats = menuState.cat === '__all__' ? cats : cats.filter(c => c.name === menuState.cat);
 
-    const searchBox = h('div', { class: 'je-search-wrap' },
-      h('span', { class: 'je-search-ico', 'aria-hidden': 'true' }, '🔍'),
-      h('input', {
-        type: 'search',
-        class: 'je-search',
-        placeholder: 'Search your menu...',
-        value: menuState.q,
-        'aria-label': 'Search your menu',
-        oninput: e => {
-          menuState.q = e.target.value;
-          const pos = e.target.selectionStart;
-          draw();
-          const el = document.querySelector('.je-search');
-          if (el) { el.focus(); if (pos != null) el.setSelectionRange(pos, pos); }
-        }
-      })
-    );
+    const searchBox = h('input', {
+      type: 'search',
+      class: 'je-search',
+      placeholder: 'Search your menu…',
+      value: menuState.q,
+      'aria-label': 'Search your menu',
+      oninput: e => {
+        menuState.q = e.target.value;
+        const pos = e.target.selectionStart;
+        draw();
+        const el = document.querySelector('.je-search');
+        if (el) { el.focus(); if (pos != null) el.setSelectionRange(pos, pos); }
+      }
+    });
 
     const renderItemCard = (m, idx, items) => {
       const menuDlg = h('dialog', { class: 'odlg' });
@@ -449,19 +398,19 @@
       return h('article', { class: 'je-card' },
         h('div', { class: 'je-thumb' },
           m.photo ? h('img', { src: m.photo, alt: m.name }) : h('div', { class: 'ph', style: 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--brand-dark)' }, icon('camera', 26)),
-          badgeText ? h('span', { class: 'je-status-tag' + (!m.available ? ' off' : '') }, badgeText) : null
+          badgeText ? h('span', { class: 'pill ' + (!m.available ? 'closed' : 'warn'), style: 'position:absolute;left:8px;bottom:8px' }, badgeText) : null
         ),
         h('div', { class: 'je-card-body' },
           h('div', { class: 'je-card-top' },
             h('div', null,
-              h('h3', { class: 'je-item-title' }, m.name),
-              m.description ? h('p', { class: 'muted small je-desc' }, m.description) : null
+              h('h3', { style: 'margin:0' }, m.name),
+              m.description ? h('p', { class: 'muted small je-desc', style: 'margin:4px 0 0' }, m.description) : null
             ),
-            h('button', { type: 'button', class: 'je-dots', 'aria-label': 'More actions for ' + m.name, onclick: openMenu }, '⋮')
+            h('button', { type: 'button', class: 'btn secondary small', 'aria-label': 'More actions for ' + m.name, onclick: openMenu }, '⋮')
           ),
           h('div', { class: 'je-price-box' },
             h('span', null, ((m.variations || []).length ? 'From ' : '') + money(m.price) + (m.collectionPrice != null ? ` · Col ${money(m.collectionPrice)}` : '')),
-            h('button', { type: 'button', class: 'je-edit-btn', 'aria-label': 'Edit ' + m.name, onclick: () => itemDialog(m) }, '✎')
+            h('button', { type: 'button', class: 'linkbtn', style: 'margin:0', 'aria-label': 'Edit ' + m.name, onclick: () => itemDialog(m) }, '✎')
           )
         )
       );
@@ -470,13 +419,13 @@
     const sections = visibleCats.map(c => {
       const items = data.menu.filter(x => x.category === c.name && (!q || (x.name + ' ' + (x.description || '')).toLowerCase().includes(q)));
       if (q && !items.length) return null;
-      return h('section', { class: 'je-sec-box' },
+      return h('section', { class: 'panel', style: 'display:flex;flex-direction:column;gap:12px' },
         h('div', { class: 'je-cat-banner' },
-          h('div', { class: 'je-cat-title-row' },
+          h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
             h('h2', { style: 'margin:0' }, c.name),
             h('button', {
               type: 'button',
-              class: 'je-icon-circle',
+              class: 'btn secondary small',
               'aria-label': 'Rename ' + c.name,
               onclick: async () => {
                 const n = await FE.promptText('Rename category', c.name);
@@ -486,7 +435,7 @@
             }, '✎'),
             h('button', {
               type: 'button',
-              class: 'je-icon-circle',
+              class: 'btn secondary small',
               'aria-label': 'Delete ' + c.name,
               onclick: async () => {
                 if (!(await FE.confirm(`Delete category "${c.name}"?`, { ok: 'Delete category', danger: true }))) return;
@@ -496,7 +445,7 @@
           ),
           h('div', { class: 'actions', style: 'margin:0' },
             h('button', { type: 'button', class: 'btn secondary small', onclick: () => itemDialog({ category: c.name }) }, '+ Add new'),
-            h('button', { type: 'button', class: 'linkbtn', style: 'margin:0', onclick: () => toast('Use ⋮ on any item to move it up or down', 'info') }, '☰ Reorder')
+            h('button', { type: 'button', class: 'btn secondary small', onclick: () => toast('Use ⋮ on any item to move it up or down', 'info') }, 'Reorder')
           )
         ),
         items.length ? items.map((m, idx) => renderItemCard(m, idx, items)) : h('p', { class: 'muted', style: 'margin:0' }, 'No items in this category yet.')
@@ -511,7 +460,7 @@
     return h('div', { class: 'je-menu-wrap' },
       topBar,
       subTabs,
-      addNewHero,
+      publishBar(),
       h('div', { class: 'je-menu-grid' }, catSide, mainCol)
     );
   }
@@ -607,7 +556,7 @@
       try {
         const d = await call('api/payments'), unpaid = d.weeks.filter(w => w.direction === 'pay' && w.status !== 'Paid' && !w.current);
         put(box,
-          h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'How payments work'), h('p', { class: 'muted small', style: 'margin:0' }, `Customers pay you directly, in cash or by card machine. Each week (Monday to Sunday) First Eat adds up your completed orders and charges its fees (${d.rates.commission}% commission${d.rates.perOrderFee ? ', ' + money(d.rates.perOrderFee) + ' per order' : ''}${d.rates.vat ? ', plus ' + d.rates.vat + '% VAT' : ''}, and any campaigns). You pay that statement by bank transfer within ${d.rates.termsDays} days.`),
+          h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'How payments work'), h('p', { class: 'muted small', style: 'margin:0' }, `Customers pay you directly, in cash or by card machine. Each week (Monday to Sunday) First Eat adds up your completed orders and charges its fees (${d.rates.commission}% commission${d.rates.perOrderFee ? ', ' + money(d.rates.perOrderFee) + ' per order' : ''}${d.rates.vat ? ', plus ' + d.rates.vat + '% VAT' : ''}, and any campaigns). You pay that statement by bank transfer within ${d.rates.termsDays} days.`)),
           unpaid.length ? h('div', { class: 'alert err' }, `${unpaid.length} statement${unpaid.length > 1 ? 's' : ''} to pay: ${money(unpaid.reduce((x, w) => x + w.due, 0))} in total.`) : null,
           h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 8px' }, 'Weekly statements'), h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Week', 'Orders', 'Customers paid you', 'Amount', 'Status', ''].map(x => h('th', null, x)))),
             h('tbody', null, d.weeks.map(w => h('tr', null, h('td', null, weekText(w.start, w.end), w.current ? h('span', { class: 'pill warn', style: 'margin-left:6px' }, 'this week') : null), h('td', null, w.orders), h('td', null, money(w.customerPaid)), h('td', null, w.direction === 'receive' ? '+' + money(-w.due) : money(w.due)), h('td', null, payPill(w)),
@@ -1409,4 +1358,4 @@
   }
 
   if (token) load(true); else auth();
-})();
+})()
