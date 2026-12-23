@@ -403,3 +403,39 @@ body.partner{background:#fcfbfa}
 .content .useful-links button:hover{
   border-color:var(--brand);
 }
+/* Partner Hub Useful links & Tips cards */
+.content .qgrid,
+.content .useful-grid,
+.content .tips-grid,
+.content .link-cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:12px;
+  margin:10px 0 18px;
+}
+
+.content .qcard,
+.content .useful-card,
+.content .tip-card,
+.content .link-card{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:6px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:16px 18px;
+  box-shadow:var(--shadow);
+  color:var(--ink);
+  text-decoration:none;
+  cursor:pointer;
+  text-align:left;
+}
+
+.content .qcard:hover,
+.content .useful-card:hover,
+.content .tip-card:hover,
+.content .link-card:hover{
+  border-color:var(--brand);
+}
