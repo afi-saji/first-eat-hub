@@ -204,7 +204,7 @@ body.partner .hval{display:flex;align-items:center;gap:8px;font-size:1.35rem;fon
 /* Final Partner Hub shell, menu grid & card lock */
 body.partner .shell{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start}
 body.partner .content{min-width:0;width:100%}
-body.partner .je-menu-wrap{display:block;width:100%;min-width:0;max-width:none}
+body.partner .je-menu-wrap{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0;max-width:none}
 body.partner .je-menu-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%}
 body.partner .je-menu-top .btn,body.partner .je-cat-actions .btn,body.partner .je-cat-head .btn{width:auto;white-space:nowrap}
 body.partner .je-menu-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start;width:100%;min-width:0}
