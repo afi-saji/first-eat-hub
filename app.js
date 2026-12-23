@@ -12,6 +12,125 @@
   const saveCart = () => { store.set('fe_cart', cart); renderNav(); };
   const cartCount = () => Object.values(cart.items).reduce((s, i) => s + i.qty, 0);
 
+  /* ---------- First Eat Order Modal (#feOrderModal) ---------- */
+  const feOrderModal = (() => {
+    const elBack = document.getElementById('feOrderModal');
+    const elImg = document.getElementById('feModImg');
+    const elTitle = document.getElementById('feModTitle');
+    const elPrice = document.getElementById('feModPrice');
+    const elDesc = document.getElementById('feModDesc');
+    const elKcal = document.getElementById('feModKcal');
+    const elOpts = document.getElementById('feModOpts');
+    const elQty = document.getElementById('feModQty');
+    const elMinus = document.getElementById('feModMinus');
+    const elPlus = document.getElementById('feModPlus');
+    const elAdd = document.getElementById('feModAdd');
+    const elClose = document.getElementById('feModClose');
+
+    let state = { item: null, qty: 1, selectedOpts: new Map(), onAdd: null };
+
+    function missingRequired() {
+      const groups = state.item?.optionGroups || [];
+      for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi];
+        if (g.required && !state.selectedOpts.has(gi)) return 'Choose ' + g.name;
+      }
+      return '';
+    }
+
+    function calcTotal() {
+      if (!state.item) return 0;
+      let extra = 0;
+      state.selectedOpts.forEach((v) => { extra += Number(v.price || 0); });
+      return (Number(state.item.price || 0) + extra) * state.qty;
+    }
+
+    function render() {
+      if (!elBack || !state.item) return;
+      const it = state.item;
+      if (elImg) {
+        elImg.src = it.photo || it.image || '';
+        elImg.alt = it.name || '';
+        elImg.style.display = (it.photo || it.image) ? 'block' : 'none';
+      }
+      if (elTitle) elTitle.textContent = it.name || '';
+      if (elPrice) elPrice.textContent = money(Number(it.price || 0));
+      if (elDesc) elDesc.textContent = it.description || '';
+      if (elKcal) elKcal.textContent = it.kcal ? `From ${it.kcal} kcal` : '';
+      if (elQty) elQty.textContent = String(state.qty);
+
+      if (elOpts) {
+        elOpts.innerHTML = (it.optionGroups || []).map((g, gi) => `
+          <div class="optsec">
+            <div class="opthead">
+              <b>${g.name}</b>
+              <span class="${g.required ? 'req' : 'opt'}">${g.required ? 'Required' : 'Optional'}</span>
+            </div>
+            ${(g.choices || g.options || []).map((o, oi) => {
+              const checked = state.selectedOpts.get(gi)?.index === oi ? 'checked' : '';
+              const price = Number(o.price || 0);
+              return `<label class="optrow">
+                <input type="${g.multi ? 'checkbox' : 'radio'}" name="fe_og_${gi}" ${checked} data-gi="${gi}" data-oi="${oi}">
+                <span class="on">${o.name}</span>
+                <span class="op">${price > 0 ? '+' + money(price) : 'Free'}</span>
+              </label>`;
+            }).join('')}
+          </div>
+        `).join('');
+      }
+
+      const miss = missingRequired();
+      if (elAdd) {
+        elAdd.disabled = !!miss;
+        elAdd.textContent = miss || ('Add ' + money(calcTotal()));
+      }
+    }
+
+    function open(item, onAdd) {
+      if (!elBack) return;
+      state = { item, qty: 1, selectedOpts: new Map(), onAdd };
+      render();
+      elBack.classList.add('open');
+      document.body.classList.add('noscroll');
+    }
+
+    function close() {
+      if (!elBack) return;
+      elBack.classList.remove('open');
+      document.body.classList.remove('noscroll');
+    }
+
+    elClose?.addEventListener('click', close);
+    elBack?.addEventListener('click', (e) => { if (e.target === elBack) close(); });
+    elMinus?.addEventListener('click', () => { if (state.qty > 1) { state.qty--; render(); } });
+    elPlus?.addEventListener('click', () => { if (state.qty < 30) { state.qty++; render(); } });
+    elOpts?.addEventListener('change', (e) => {
+      const inp = e.target.closest('input[data-gi]');
+      if (!inp || !state.item) return;
+      const gi = Number(inp.dataset.gi);
+      const oi = Number(inp.dataset.oi);
+      const group = state.item.optionGroups?.[gi];
+      const opt = (group?.choices || group?.options)?.[oi];
+      if (opt) state.selectedOpts.set(gi, { index: oi, group: group.name, choice: opt.name, ...opt });
+      render();
+    });
+    elAdd?.addEventListener('click', () => {
+      if (missingRequired() || !state.item) return;
+      if (state.onAdd) {
+        state.onAdd({
+          item: state.item,
+          qty: state.qty,
+          options: [...state.selectedOpts.values()].map(o => ({ group: o.group, choice: o.choice })),
+          total: calcTotal()
+        });
+      }
+      close();
+    });
+
+    return { open, close };
+  })();
+  window.feOrderModal = feOrderModal;
+
   function renderNav() {
     const c = document.getElementById('navCart'), n = cartCount();
     c.hidden = !n; c.replaceChildren('🛒 Basket ', h('span', { class: 'badge-count' }, n));
@@ -117,66 +236,31 @@
       return k ? Number(fees[k]) : r.deliveryFee;
     }
 
-    /* Fullscreen zoom / magnifying glass modal for dish photos. */
     function openPhotoZoom(photoUrl, title) {
       if (!photoUrl) return;
-      const z = h('div', {
-        class: 'zoom-modal',
-        role: 'dialog',
-        'aria-modal': 'true',
-        'aria-label': title + ' photo zoom',
-        onclick: () => closeZoom()
-      });
-      const closeBtn = h('button', {
-        class: 'zoom-x',
-        type: 'button',
-        'aria-label': 'Close zoom',
-        onclick: e => { e.stopPropagation(); closeZoom(); }
-      }, '×');
-      const img = h('img', {
-        src: photoUrl,
-        alt: title,
-        onclick: e => e.stopPropagation()
-      });
-      const closeZoom = () => {
-        z.remove();
-        document.removeEventListener('keydown', onZoomKey);
-      };
+      const z = h('div', { class: 'zoom-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title + ' photo zoom', onclick: () => closeZoom() });
+      const closeBtn = h('button', { class: 'zoom-x', type: 'button', 'aria-label': 'Close zoom', onclick: e => { e.stopPropagation(); closeZoom(); } }, '×');
+      const img = h('img', { src: photoUrl, alt: title, onclick: e => e.stopPropagation() });
+      const closeZoom = () => { z.remove(); document.removeEventListener('keydown', onZoomKey); };
       const onZoomKey = e => { if (e.key === 'Escape') closeZoom(); };
       z.append(closeBtn, img);
       document.body.append(z);
       document.addEventListener('keydown', onZoomKey);
     }
 
-    /* Separate direct-order modal: does NOT touch or clear the basket. */
     function openDirectOrder(m, sel, qty) {
       const unit = r2(unitOf(m, sel));
       const subtotal = r2(unit * qty);
       const d = {
         type: r.service === 'Collection' ? 'Collection' : (r.service === 'Delivery' ? 'Delivery' : cart.type),
-        name: form.name || '',
-        phone: form.phone || '',
-        address: form.address || '',
-        postcode: form.postcode || store.get('fe_postcode', ''),
-        notes: form.notes || '',
-        pay: form.pay || 'Cash',
-        busy: false,
-        err: ''
+        name: form.name || '', phone: form.phone || '', address: form.address || '',
+        postcode: form.postcode || store.get('fe_postcode', ''), notes: form.notes || '', pay: form.pay || 'Cash', busy: false, err: ''
       };
-
       const overlay = h('div', { class: 'optmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Direct order - ' + m.name });
-      const box = h('div', { class: 'optbox' });
-      const body = h('div', { class: 'optbody' });
-      const foot = h('div', { class: 'optfoot' });
-
-      const close = () => {
-        overlay.remove();
-        document.removeEventListener('keydown', onKey);
-        document.body.classList.remove('noscroll');
-      };
+      const box = h('div', { class: 'optbox' }), body = h('div', { class: 'optbody' }), foot = h('div', { class: 'optfoot' });
+      const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); document.body.classList.remove('noscroll'); };
       const onKey = e => { if (e.key === 'Escape') close(); };
       overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-
       const details = FE.lineDetails({ variation: sel.variation, options: sel.options });
 
       async function submitDirect(e) {
@@ -188,127 +272,71 @@
         const total = r2(subtotal + fee + bag);
         try {
           const res = await api('api/orders', {
-            method: 'POST',
-            token,
+            method: 'POST', token,
             body: {
-              restaurantId: r.id,
-              orderType: d.type,
-              customerName: d.name,
-              phone: d.phone,
-              address: d.address,
-              postcode: d.postcode,
-              notes: d.notes,
-              paymentMethod: d.pay,
-              scheduledFor: '',
-              promoCode: '',
-              items: [{
-                menuItemId: m.id,
-                quantity: qty,
-                variation: sel.variation || '',
-                options: sel.options || []
-              }]
+              restaurantId: r.id, orderType: d.type, customerName: d.name, phone: d.phone, address: d.address, postcode: d.postcode,
+              notes: d.notes, paymentMethod: d.pay, scheduledFor: '', promoCode: '',
+              items: [{ menuItemId: m.id, quantity: qty, variation: sel.variation || '', options: sel.options || [] }]
             }
           });
-          const mine = store.get('fe_orders', {});
-          mine[res.orderId] = d.phone;
-          store.set('fe_orders', mine);
+          const mine = store.get('fe_orders', {}); mine[res.orderId] = d.phone; store.set('fe_orders', mine);
           store.set('fe_new_order', res.orderId);
           if (d.postcode) store.set('fe_postcode', d.postcode);
           form.name = d.name; form.phone = d.phone; form.address = d.address; form.postcode = d.postcode; form.pay = d.pay;
           close();
           const targetHash = '#/order/' + res.orderId;
           if (typeof window.showOrderPopup === 'function') {
-            window.showOrderPopup({
-              orderId: res.orderId,
-              restaurantName: r.name,
-              eta: r.time || '30–45 min',
-              total: res.total ?? total,
-              trackHref: targetHash,
-            });
+            window.showOrderPopup({ orderId: res.orderId, restaurantName: r.name, eta: r.time || '30–45 min', total: res.total ?? total, trackHref: targetHash });
           } else {
             location.hash = targetHash;
           }
-        } catch (ex) {
-          d.err = ex.message;
-          d.busy = false;
-          draw();
-        }
+        } catch (ex) { d.err = ex.message; d.busy = false; draw(); }
       }
 
       function draw() {
         const fee = d.type === 'Delivery' ? feeForPostcode(d.postcode) : 0;
         const bag = r.bagFee > 0 && (r.bagFeeFor === 'Any' || r.bagFeeFor === d.type) ? r.bagFee : 0;
         const total = r2(subtotal + fee + bag);
-
         const hero = h('div', { class: 'opthero' },
           m.photo ? h('img', { src: m.photo, alt: m.name, title: 'Click to zoom', onclick: () => openPhotoZoom(m.photo, m.name) }) : null,
           m.photo ? h('button', { class: 'zoom-btn', type: 'button', 'aria-label': 'Zoom photo', onclick: () => openPhotoZoom(m.photo, m.name) }, '🔍') : null,
           h('button', { class: 'optx', type: 'button', 'aria-label': 'Close', onclick: close }, '×')
         );
-
         const summary = h('div', { class: 'optmeta' },
           h('h2', null, 'Direct Order · ' + m.name),
           h('div', { class: 'muted small' }, `${qty} × ${money(unit)}` + (details ? ' · ' + details : '')),
           h('div', { class: 'optprice', style: 'margin-top:6px' }, 'Total: ' + money(total))
         );
-
         const formEl = h('form', { id: 'directOrderForm', class: 'optsec', onsubmit: submitDirect },
           r.service === 'Both' ? h('div', { class: 'mode', style: 'margin-bottom:10px' },
-            ['Delivery', 'Collection'].map(tp => h('button', {
-              type: 'button',
-              class: d.type === tp ? 'on' : '',
-              onclick: () => { d.type = tp; draw(); }
-            }, tp))
+            ['Delivery', 'Collection'].map(tp => h('button', { type: 'button', class: d.type === tp ? 'on' : '', onclick: () => { d.type = tp; draw(); } }, tp))
           ) : null,
           h('label', { class: 'f' }, 'Full name', h('input', { required: true, value: d.name, oninput: ev => { d.name = ev.target.value; } })),
           h('label', { class: 'f' }, 'Phone number', h('input', { required: true, type: 'tel', value: d.phone, oninput: ev => { d.phone = ev.target.value; } })),
           d.type === 'Delivery' ? h('label', { class: 'f' }, 'Address', h('input', { required: true, value: d.address, oninput: ev => { d.address = ev.target.value; } })) : null,
           d.type === 'Delivery' ? h('label', { class: 'f' }, 'Postcode', h('input', { required: true, value: d.postcode, oninput: ev => { d.postcode = ev.target.value; } })) : null,
-          h('label', { class: 'f' }, 'Payment', h('select', { value: d.pay, onchange: ev => { d.pay = ev.target.value; } },
-            h('option', { value: 'Cash' }, 'Cash'),
-            h('option', { value: 'Card' }, 'Card')
-          )),
+          h('label', { class: 'f' }, 'Payment', h('select', { value: d.pay, onchange: ev => { d.pay = ev.target.value; } }, h('option', { value: 'Cash' }, 'Cash'), h('option', { value: 'Card' }, 'Card'))),
           h('label', { class: 'f' }, 'Notes (optional)', h('textarea', { rows: 2, oninput: ev => { d.notes = ev.target.value; } }, d.notes)),
           d.err ? errBox(d.err) : null
         );
-
         body.replaceChildren(hero, summary, formEl);
         foot.replaceChildren(
           h('button', { class: 'btn secondary', type: 'button', onclick: close }, 'Back'),
           h('button', { class: 'btn', type: 'submit', form: 'directOrderForm', disabled: d.busy }, d.busy ? 'Placing…' : ('Order now · ' + money(total)))
         );
       }
-
-      box.append(body, foot);
-      overlay.append(box);
-      document.body.append(overlay);
-      document.body.classList.add('noscroll');
-      document.addEventListener('keydown', onKey);
-      draw();
+      box.append(body, foot); overlay.append(box); document.body.append(overlay); document.body.classList.add('noscroll'); document.addEventListener('keydown', onKey); draw();
     }
 
-    /* Just Eat style pop-up with both Basket and Direct Order now options. */
     async function openOptions(m) {
       const sel = { variation: '', picks: {} }, state = { qty: 1 };
       (m.optionGroups || []).forEach(g => { sel.picks[g.name] = []; });
       const overlay = h('div', { class: 'optmodal', role: 'dialog', 'aria-modal': 'true', 'aria-label': m.name });
-      const box = h('div', { class: 'optbox' });
-      const body = h('div', { class: 'optbody' });
-      const foot = h('div', { class: 'optfoot' });
-
-      const close = () => {
-        overlay.remove();
-        document.removeEventListener('keydown', onKey);
-        document.body.classList.remove('noscroll');
-      };
+      const box = h('div', { class: 'optbox' }), body = h('div', { class: 'optbody' }), foot = h('div', { class: 'optfoot' });
+      const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); document.body.classList.remove('noscroll'); };
       const onKey = e => { if (e.key === 'Escape') close(); };
       overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-
-      const entry = () => ({
-        variation: sel.variation,
-        options: (m.optionGroups || []).flatMap(g => sel.picks[g.name].map(c => ({ group: g.name, choice: c })))
-      });
-
+      const entry = () => ({ variation: sel.variation, options: (m.optionGroups || []).flatMap(g => sel.picks[g.name].map(c => ({ group: g.name, choice: c }))) });
       const missing = () => {
         if ((m.variations || []).length && !sel.variation) return 'Choose a size';
         const g = (m.optionGroups || []).find(x => x.required && !sel.picks[x.name].length);
@@ -322,67 +350,42 @@
           m.photo ? h('button', { class: 'zoom-btn', type: 'button', 'aria-label': 'Zoom photo', onclick: () => openPhotoZoom(m.photo, m.name) }, '🔍') : null,
           h('button', { class: 'optx', type: 'button', 'aria-label': 'Close', onclick: close }, '×')
         );
-
         const meta = h('div', { class: 'optmeta' },
           h('h2', null, m.name),
           h('div', { class: 'optprice' }, (m.variations || []).length ? 'From ' + money(fromPrice(m)) : money(priceOf(m))),
           m.description ? h('p', { class: 'muted small', style: 'margin:4px 0 0;white-space:pre-line' }, m.description) : null,
           m.allergens ? h('div', { class: 'allergen', style: 'margin-top:6px' }, '⚠ Allergens: ' + m.allergens) : null
         );
-
         const sections = [];
         if ((m.variations || []).length) {
           sections.push(h('section', { class: 'optsec' },
             h('div', { class: 'opthead' }, h('b', null, 'Choose a size'), h('span', { class: 'req' }, '1 required')),
             m.variations.map(v => h('label', { class: 'optrow' },
-              h('input', {
-                type: 'radio',
-                name: 'variation',
-                checked: sel.variation === v.name,
-                onchange: () => { sel.variation = v.name; draw(); }
-              }),
-              h('span', { class: 'on' }, v.name),
-              h('span', { class: 'op' }, money(varPrice(v)))
+              h('input', { type: 'radio', name: 'variation', checked: sel.variation === v.name, onchange: () => { sel.variation = v.name; draw(); } }),
+              h('span', { class: 'on' }, v.name), h('span', { class: 'op' }, money(varPrice(v)))
             ))
           ));
         }
-
         (m.optionGroups || []).forEach(g => {
           const picked = sel.picks[g.name], single = g.max === 1;
           sections.push(h('section', { class: 'optsec' },
-            h('div', { class: 'opthead' },
-              h('b', null, g.name),
-              h('span', { class: g.required ? 'req' : 'opt' }, g.required ? (single ? '1 required' : 'Required') : 'Optional')
-            ),
+            h('div', { class: 'opthead' }, h('b', null, g.name), h('span', { class: g.required ? 'req' : 'opt' }, g.required ? (single ? '1 required' : 'Required') : 'Optional')),
             h('div', { class: 'muted small' }, single ? 'Choose 1' : 'Choose up to ' + g.max),
             g.choices.map(c => {
               const on = picked.includes(c.name), full = !single && !on && picked.length >= g.max;
               return h('label', { class: 'optrow' + (full ? ' dis' : '') },
                 h('input', {
-                  type: single ? 'radio' : 'checkbox',
-                  name: 'g_' + g.name,
-                  checked: on,
-                  disabled: full,
-                  onclick: single ? (() => {
-                    if (on && !g.required) sel.picks[g.name] = [];
-                    else sel.picks[g.name] = [c.name];
-                    draw();
-                  }) : undefined,
-                  onchange: single ? undefined : (e => {
-                    sel.picks[g.name] = e.target.checked ? [...picked, c.name] : picked.filter(x => x !== c.name);
-                    draw();
-                  })
+                  type: single ? 'radio' : 'checkbox', name: 'g_' + g.name, checked: on, disabled: full,
+                  onclick: single ? (() => { if (on && !g.required) sel.picks[g.name] = []; else sel.picks[g.name] = [c.name]; draw(); }) : undefined,
+                  onchange: single ? undefined : (e => { sel.picks[g.name] = e.target.checked ? [...picked, c.name] : picked.filter(x => x !== c.name); draw(); })
                 }),
-                h('span', { class: 'on' }, c.name),
-                h('span', { class: 'op' }, c.price > 0 ? '+' + money(c.price) : '')
+                h('span', { class: 'on' }, c.name), h('span', { class: 'op' }, c.price > 0 ? '+' + money(c.price) : '')
               );
             })
           ));
         });
-
         body.replaceChildren(hero, meta, ...sections);
         body.scrollTop = sc;
-
         const miss = missing(), total = r2(unitOf(m, entry()) * state.qty);
         const cantAdd = !!miss || ((m.variations || []).length > 0 && !sel.variation);
         foot.replaceChildren(
@@ -391,35 +394,11 @@
             h('b', null, state.qty),
             h('button', { type: 'button', 'aria-label': 'One more', disabled: state.qty >= 30, onclick: () => { state.qty++; draw(); } }, '+')
           ),
-          h('button', {
-            class: 'btn secondary',
-            type: 'button',
-            disabled: cantAdd,
-            onclick: async () => {
-              if (!(await startBasket())) return;
-              addLine(m, entry(), state.qty);
-              close();
-            }
-          }, miss || ('Basket ' + money(total))),
-          h('button', {
-            class: 'btn',
-            type: 'button',
-            disabled: cantAdd,
-            onclick: () => {
-              const chosen = entry(), q = state.qty;
-              close();
-              openDirectOrder(m, chosen, q);
-            }
-          }, 'Order now')
+          h('button', { class: 'btn secondary', type: 'button', disabled: cantAdd, onclick: async () => { if (!(await startBasket())) return; addLine(m, entry(), state.qty); close(); } }, miss || ('Basket ' + money(total))),
+          h('button', { class: 'btn', type: 'button', disabled: cantAdd, onclick: () => { const chosen = entry(), q = state.qty; close(); openDirectOrder(m, chosen, q); } }, 'Order now')
         );
       }
-
-      box.append(body, foot);
-      overlay.append(box);
-      document.body.append(overlay);
-      document.body.classList.add('noscroll');
-      document.addEventListener('keydown', onKey);
-      draw();
+      box.append(body, foot); overlay.append(box); document.body.append(overlay); document.body.classList.add('noscroll'); document.addEventListener('keydown', onKey); draw();
     }
 
     function change(mid, d) { const e = cart.items[mid]; if (!e) return; e.qty += d; if (e.qty <= 0) delete cart.items[mid]; if (!Object.keys(cart.items).length) { cart.restaurantId = null; if (step === 'checkout') { step = 'basket'; drawLeft(); } } save(); drawCart(); }
@@ -502,13 +481,7 @@
         busy = false;
         const targetHash = '#/order/' + res.orderId;
         if (typeof window.showOrderPopup === 'function') {
-          window.showOrderPopup({
-            orderId: res.orderId,
-            restaurantName: r.name,
-            eta: form.when === 'later' && form.slot ? fmtSlot(form.slot) : (r.time || '30–45 min'),
-            total: res.total ?? t.total,
-            trackHref: targetHash,
-          });
+          window.showOrderPopup({ orderId: res.orderId, restaurantName: r.name, eta: form.when === 'later' && form.slot ? fmtSlot(form.slot) : (r.time || '30–45 min'), total: res.total ?? t.total, trackHref: targetHash });
         } else {
           location.hash = targetHash;
         }
