@@ -244,3 +244,109 @@ footer.foot a{color:#fff}
 @media(max-width:680px){
   .fe-highlights-grid,.menu-sec .fe-sec-grid,.grid,.row2{grid-template-columns:1fr}
 }
+/* ===== Partner Hub Layout Fix ===== */
+body.partner{background:#fcfbfa}
+.phtop{
+  background:#fff;
+  box-shadow:0 2px 8px rgba(20,24,40,.08);
+  position:sticky;
+  top:0;
+  z-index:40;
+  height:60px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:0 20px;
+}
+.phtop .logo{flex:none}
+.phtop .spacer{flex:1}
+
+.shell{
+  display:flex;
+  align-items:flex-start;
+  min-height:calc(100vh - 60px);
+}
+.side{
+  width:104px;
+  flex:none;
+  background:#fff;
+  border-right:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  padding:10px 6px;
+  gap:4px;
+  position:sticky;
+  top:60px;
+  height:calc(100vh - 60px);
+  overflow-y:auto;
+}
+.side button{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  border:0;
+  background:none;
+  cursor:pointer;
+  padding:9px 6px;
+  border-radius:12px;
+  color:#3b4150;
+  font-size:.74rem;
+  font-weight:500;
+  text-align:center;
+}
+.side button:hover{background:var(--bg)}
+.side button.on{
+  color:var(--brand-dark);
+  background:var(--brand-soft);
+  font-weight:600;
+}
+
+.content{
+  flex:1;
+  min-width:0;
+  padding:24px 28px 72px;
+  max-width:1280px;
+  margin:0 auto;
+}
+.pcard{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:18px 20px;
+  margin-bottom:16px;
+}
+.kpis{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:14px;
+  margin:14px 0 18px;
+}
+.kpi{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:16px;
+  box-shadow:var(--shadow);
+}
+.kpi .val{font-size:1.5rem;font-weight:700;margin:4px 0}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:500}
+.switch input{width:18px;height:18px;accent-color:var(--brand)}
+
+@media(max-width:760px){
+  .shell{flex-direction:column}
+  .side{
+    position:fixed;
+    left:0;right:0;bottom:0;top:auto;
+    width:100%;height:auto;
+    flex-direction:row;
+    border-right:0;
+    border-top:1px solid var(--line);
+    z-index:50;
+    overflow-x:auto;
+  }
+  .side button{flex:0 0 auto;min-width:74px}
+  .content{padding:16px 14px 96px}
+}
