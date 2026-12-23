@@ -209,7 +209,6 @@
     for (const [k, e] of Object.entries(cart.items)) if (!validEntry(byId.get(entryMid(k, e)), e)) delete cart.items[k];
     save();
     const cartBox = h('aside', { class: 'cart', id: 'cart' });
-    const offersBox = r.offers.length ? h('div', { class: 'panel offers-panel' }, h('h3', { style: 'margin:0 0 6px' }, '🏷 Offers'), h('div', { class: 'offers-strip' }, r.offers.map(o => h('span', { class: 'pill offer' }, o.label))), h('p', { class: 'muted small', style: 'margin:6px 0 0' }, 'Offers are applied automatically in your basket when you qualify.')) : null;
     async function add(m) {
       if (!r.openNow && !canPreorder) return toast(r.online ? `${r.name} is closed right now (${r.todayHours}).` : `${r.name} is not taking orders right now.`, 'err');
       return openOptions(m);
@@ -519,19 +518,90 @@
     const leftCol = h('div');
     function drawLeft() {
       head.hidden = step === 'checkout';
-      leftCol.replaceChildren(...(step === 'checkout' ? [checkoutPage()] : [noDeliver, closedNote, offersBox, menuBox, r.takesBookings ? bookingPanel(r, profile) : null, info, reviews].filter(Boolean)));
+      leftCol.replaceChildren(...(step === 'checkout' ? [checkoutPage()] : [noDeliver, closedNote, menuBox, r.takesBookings ? bookingPanel(r, profile) : null, info, reviews].filter(Boolean)));
     }
     const menuBox = h('div');
+    let menuQuery = '';
+    let activeCat = 'Highlights';
+
     function drawMenu() {
-      const cats = r.categories.filter(c => r.menu.some(m => m.category === c));
-      const nav = h('nav', { class: 'catnav' }, cats.map(c => h('a', { href: '#', onclick: e => { e.preventDefault(); document.getElementById('cat-' + c.replace(/\W/g, '_'))?.scrollIntoView({ behavior: 'smooth' }); } }, c)));
-      menuBox.replaceChildren(cats.length ? nav : '', ...cats.map(c => h('section', { class: 'menu-sec', id: 'cat-' + c.replace(/\W/g, '_') }, h('h2', null, c), r.menu.filter(m => m.category === c).map(m => h('div', { class: 'item' },
-        h('div', { class: 'info' }, h('h3', { style: 'margin:0' }, m.name), m.description ? h('p', null, m.description) : null, m.allergens ? h('div', { class: 'allergen' }, '⚠ Allergens: ' + m.allergens) : null, h('div', { class: 'price' }, (m.variations || []).length ? 'From ' + money(fromPrice(m)) : money(priceOf(m)), !(m.variations || []).length && cart.type === 'Collection' && m.collectionPrice != null ? h('span', { class: 'muted small' }, ' (collection price)') : null), hasChoices(m) ? h('div', { class: 'muted small' }, 'Choose size / options') : null),
-        m.photo ? h('img', { src: m.photo, alt: m.name, loading: 'lazy' }) : null,
-        h('button', { class: 'btn small', disabled: !canOrder, 'aria-label': 'Add ' + m.name, onclick: () => add(m) }, hasChoices(m) ? 'Choose' : 'Add')))))
+      const q = menuQuery.trim().toLowerCase();
+      const filteredMenu = q
+        ? r.menu.filter(m => (m.name + ' ' + (m.description || '') + ' ' + (m.category || '')).toLowerCase().includes(q))
+        : r.menu;
+
+      const cats = r.categories.filter(c => filteredMenu.some(m => m.category === c));
+      const pills = ['Highlights', ...cats];
+
+      const promoRow = (r.offers && r.offers.length)
+        ? h('div', { class: 'fe-promo-row' }, r.offers.map(o => h('div', { class: 'fe-promo-card' }, '🏷 ' + o.label)))
+        : null;
+
+      const searchEl = h('div', { class: 'fe-search-box' },
+        h('input', {
+          type: 'search',
+          placeholder: `Search in ${r.name}`,
+          value: menuQuery,
+          'aria-label': `Search in ${r.name}`,
+          oninput: e => { menuQuery = e.target.value; drawMenu(); }
+        })
       );
-      if (!cats.length) menuBox.replaceChildren(h('div', { class: 'empty' }, 'This menu is empty right now.'));
+
+      const nav = h('nav', { class: 'catnav' }, pills.map(c =>
+        h('a', {
+          href: '#',
+          class: activeCat === c ? 'on' : '',
+          onclick: e => {
+            e.preventDefault();
+            activeCat = c;
+            drawMenu();
+            const targetId = c === 'Highlights' ? 'sec-highlights' : 'cat-' + c.replace(/\W/g, '_');
+            document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, c)
+      ));
+
+      const highlights = filteredMenu.slice(0, 6);
+      const hlSec = highlights.length ? h('section', { class: 'menu-sec', id: 'sec-highlights' },
+        h('h2', null, 'Highlights'),
+        h('div', { class: 'fe-highlights-grid' }, highlights.map(m =>
+          h('div', { class: 'fe-hl-card', onclick: () => canOrder && add(m) },
+            m.photo ? h('img', { src: m.photo, alt: m.name, loading: 'lazy' }) : null,
+            h('div', { class: 'fe-hl-meta' },
+              h('div', { class: 'fe-hl-cat' }, m.category || ''),
+              h('div', { class: 'fe-hl-title' }, m.name),
+              h('div', { class: 'fe-hl-price' }, (m.variations || []).length ? 'From ' + money(fromPrice(m)) : money(priceOf(m)))
+            ),
+            h('span', { class: 'fe-hl-plus', 'aria-hidden': 'true' }, '+')
+          )
+        ))
+      ) : null;
+
+      const catSecs = cats.map(c => h('section', { class: 'menu-sec', id: 'cat-' + c.replace(/\W/g, '_') },
+        h('h2', null, c),
+        h('div', { class: 'fe-sec-grid' }, filteredMenu.filter(m => m.category === c).map(m =>
+          h('div', { class: 'item', onclick: () => canOrder && add(m) },
+            h('div', { class: 'info' },
+              h('h3', { style: 'margin:0' }, m.name),
+              m.description ? h('p', null, m.description) : null,
+              m.allergens ? h('div', { class: 'allergen' }, '⚠ Allergens: ' + m.allergens) : null,
+              h('div', { class: 'price' }, (m.variations || []).length ? 'From ' + money(fromPrice(m)) : money(priceOf(m)), !(m.variations || []).length && cart.type === 'Collection' && m.collectionPrice != null ? h('span', { class: 'muted small' }, ' (collection price)') : null),
+              hasChoices(m) ? h('div', { class: 'muted small' }, 'Choose size / options') : null
+            ),
+            m.photo ? h('img', { src: m.photo, alt: m.name, loading: 'lazy' }) : null
+          )
+        ))
+      ));
+
+      menuBox.replaceChildren(
+        promoRow,
+        searchEl,
+        pills.length ? nav : '',
+        hlSec,
+        ...(catSecs.length ? catSecs : [h('div', { class: 'empty' }, r.menu.length ? 'No items match your search.' : 'This menu is empty right now.')])
+      );
     }
+
     const noDeliver = r.deliversHere === false && r.service !== 'Collection' ? h('div', { class: 'alert err' }, 'This restaurant does not deliver to ' + store.get('fe_postcode', '').toUpperCase() + '. Collection may still be available.') : null;
     const closedNote = r.paused ? h('div', { class: 'alert err' }, 'This restaurant has paused new orders for a short while. Please try again soon.') : !r.online ? h('div', { class: 'alert err' }, 'This restaurant is not taking orders right now.') : !r.openNow ? (canPreorder ? h('div', { class: 'alert info' }, `Closed right now (today: ${r.todayHours}). You can still pre-order: add your food and choose a time at checkout.`) : h('div', { class: 'alert err' }, `Closed right now. Today's hours: ${r.todayHours}. You can browse the menu, but ordering is paused.`)) : null;
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
