@@ -22,6 +22,32 @@
 <main id="app" class="wrap" style="padding:0"><p style="padding:20px">Loading First Eat…</p></main>
 <footer class="foot"><div class="wrap">© First Eat · Order delivery &amp; collection from local restaurants · <a href="partner">Restaurant partner login</a></div></footer>
 
+<div id="feOrderModal" class="fe-modal-back" role="dialog" aria-modal="true" aria-labelledby="feModTitle">
+  <div class="fe-modal">
+    <div class="fe-modal-scroll">
+      <div class="fe-modal-hero">
+        <img id="feModImg" alt="">
+        <button id="feModClose" class="fe-modal-x" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="fe-modal-body">
+        <h2 id="feModTitle" style="margin:0 0 6px"></h2>
+        <div id="feModPrice" style="font-weight:700;margin-bottom:8px"></div>
+        <p id="feModDesc" class="muted" style="margin:0 0 8px"></p>
+        <div id="feModKcal" class="muted small"></div>
+        <div id="feModOpts"></div>
+      </div>
+    </div>
+    <div class="fe-modal-foot">
+      <div class="fe-qty">
+        <button id="feModMinus" type="button">−</button>
+        <span id="feModQty">1</span>
+        <button id="feModPlus" type="button">+</button>
+      </div>
+      <button id="feModAdd" class="fe-add-btn" type="button">Add £0.00</button>
+    </div>
+  </div>
+</div>
+
 <div id="je-order-modal" class="je-modal" role="dialog" aria-modal="true" aria-labelledby="je-modal-title" hidden>
   <div class="je-modal-backdrop" data-je-close></div>
   <div class="je-modal-card">
