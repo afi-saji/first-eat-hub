@@ -439,3 +439,29 @@ body.partner{background:#fcfbfa}
 .content .link-card:hover{
   border-color:var(--brand);
 }
+/* Partner Hub Home Cards & Stats */
+.content .home-top,
+.content .home-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.content .stats,
+.content .today-grid,
+.content .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.content .stat,
+.content .perf,
+.content .rating-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);text-align:left;cursor:pointer}
+.content .stat:hover,
+.content .perf:hover,
+.content .rating-card:hover{border-color:var(--brand)}
+
+.content .qgrid,
+.content .link-grid,
+.content .tips-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 20px}
+.content .qcard,
+.content .link-card,
+.content .tip-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);color:var(--ink);text-decoration:none;text-align:left;cursor:pointer}
+.content .qcard:hover,
+.content .link-card:hover,
+.content .tip-card:hover{border-color:var(--brand)}
+
+@media(max-width:760px){
+  .content .stats,.content .qgrid,.content .link-grid,.content .tips-grid{grid-template-columns:1fr}
+}
