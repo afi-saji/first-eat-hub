@@ -543,3 +543,33 @@ body.partner .homejt .hrating{
     grid-template-columns:1fr !important;
   }
 }
+/* Lock Home stats & rating side-by-side */
+body.partner .homejt .hgrid{
+  display:grid !important;
+  grid-template-columns:minmax(0,1.45fr) minmax(260px,1fr) !important;
+  gap:24px !important;
+  align-items:start !important;
+  width:100% !important;
+  max-width:none !important;
+}
+body.partner .homejt .hgrid > .hbox,
+body.partner .homejt .hgrid > .hrating,
+body.partner .homejt .hgrid > div{
+  position:static !important;
+  min-width:0 !important;
+  width:100% !important;
+  max-width:100% !important;
+  grid-column:auto !important;
+}
+body.partner .homejt .hstats{
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:16px !important;
+  width:100% !important;
+}
+@media(max-width:900px){
+  body.partner .homejt .hgrid,
+  body.partner .homejt .hstats{
+    grid-template-columns:1fr !important;
+  }
+}
