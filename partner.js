@@ -186,7 +186,7 @@
     const pill = r.paused ? h('span', { class: 'pill warn' }, 'Paused until ' + new Date(r.pausedUntil).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : r.online ? (r.openNow ? h('span', { class: 'pill open' }, 'Open for orders') : h('span', { class: 'pill warn' }, 'Online · not taking orders now')) : h('span', { class: 'pill closed' }, 'Offline');
     const head = h('div', { class: 'pcard head noprint' }, h('div', { style: 'flex:1;min-width:220px' }, h('h1', null, route[0]), h('p', { class: 'muted' }, route[1])), pill,
       h('button', { class: 'btn small ' + (r.online ? 'secondary' : 'good'), onclick: async () => { try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ online: !r.online }) }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, r.online ? 'Go offline' : 'Go online'), data.menuPublish.dirty ? h('button', { class: 'btn small', type: 'button', onclick: publishMenu }, 'Publish menu') : null);
-    app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' + (tab === 'home' && !sub ? ' wide' : '') }, ...(tab === 'home' && !sub ? [route[2]()] : [crumbs, head, route[2]()]), siteFooter())));
+    app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' + (tab === 'home' && !sub ? ' wide' : '') }, ...(tab === 'home' && !sub ? [route[2]()] : tab === 'menu' && !sub ? [crumbs, route[2]()] : [crumbs, head, route[2]()]), siteFooter())));
     window.scrollTo(0, scroll);
   }
   const settingsBody = (over = {}) => { const r = data.restaurant; return { name: r.name, cuisine: r.cuisine, category: r.category, description: r.description, service: r.service, deliveryFee: r.deliveryFee, minimum: r.minimum, preparationTime: r.preparationTime, online: r.online, openingHours: r.openingHours, image: r.image, address: r.address, phone: r.phone, deliveryAreas: r.deliveryAreas, takesBookings: r.takesBookings, ...over }; };
@@ -254,7 +254,7 @@
 
   /* ---------- menu ---------- */
   /* ---------- Menu/Items page (Just Eat style: categories on the left, dishes on the right) ---------- */
-  let menuUi = { cat: 'all', q: '', reorder: false, tab: 'items', about: false };
+  let menuUi = { cat: '', q: '', reorder: false, catReorder: false, tab: 'overview', about: false };
   document.addEventListener('click', e => { if (!e.target.closest('.jkebab') && !e.target.closest('.jpop')) document.querySelectorAll('.jpop').forEach(x => x.remove()); });
   async function addCategory() {
     const n = await FE.promptText('New category name, for example Starters', ''); if (!n || !n.trim()) return;
@@ -266,7 +266,7 @@
   }
   async function deleteCategory(c) {
     if (!(await FE.confirm(`Delete category "${c.name}"?`, { ok: 'Delete category', danger: true }))) return;
-    try { await call('api/menu/categories/' + c.id, { method: 'DELETE' }); menuUi.cat = 'all'; await load(true); } catch (e) { toast(e.message, 'err'); }
+    try { await call('api/menu/categories/' + c.id, { method: 'DELETE' }); menuUi.cat = ''; await load(true); } catch (e) { toast(e.message, 'err'); }
   }
   async function moveCategory(idx, d) {
     const ids = data.categories.map(c => c.id), [x] = ids.splice(idx, 1); ids.splice(idx + d, 0, x);
@@ -289,45 +289,135 @@
     return row;
   }
   async function setAvail(m, available) { try { await call('api/menu/' + m.id, { method: 'PUT', body: { ...m, available } }); await load(true); } catch (e) { toast(e.message, 'err'); } }
+  /* save a changed list of option groups on several dishes at once (used by the Option groups and Options tabs) */
+  async function saveGroupsOn(changes) {
+    if (!changes.length) return toast('Nothing to change.', 'ok');
+    toast(`Saving ${changes.length} dish${changes.length > 1 ? 'es' : ''}…`);
+    try { for (const [m, optionGroups] of changes) await call('api/menu/' + m.id, { method: 'PUT', body: { ...m, optionGroups } }); toast('Saved. Remember to publish.', 'ok'); await load(true); }
+    catch (e) { toast(e.message, 'err'); await load(true); }
+  }
+  const groupSig = g => JSON.stringify([g.required, g.max, g.choices.map(c => [c.name, c.price])]);
+  function groupIndex() {
+    const map = new Map();
+    for (const m of data.menu) for (const g of m.optionGroups || []) { if (!map.has(g.name)) map.set(g.name, { name: g.name, required: g.required, max: g.max, choices: g.choices, items: [], sigs: new Set() }); const e = map.get(g.name); e.items.push(m); e.sigs.add(groupSig(g)); }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+  function groupDialog(orig) {
+    const f = orig ? { name: orig.name, required: !!orig.required, max: orig.max || 1, choices: orig.choices.map(c => ({ name: c.name, price: c.price })) } : { name: '', required: false, max: 1, choices: [{ name: '', price: '' }] };
+    const used = new Set(orig ? orig.items.map(m => m.id) : []), dlg = h('dialog', { class: 'odlg' }), out = h('div'), ch = h('div'), pick = h('div', { class: 'jchecks' });
+    let find = '';
+    function drawChoices() { ch.replaceChildren(...f.choices.map((c, i) => h('div', { class: 'optline' }, h('input', { class: 'in', placeholder: 'Option, e.g. Extra cheese', maxlength: 60, value: c.name, 'aria-label': 'Option name', oninput: e => { c.name = e.target.value; } }), h('input', { class: 'in', type: 'number', step: '0.01', min: '0', placeholder: 'Extra £ (0 = free)', value: c.price ?? '', 'aria-label': 'Extra price', oninput: e => { c.price = e.target.value; } }), h('button', { type: 'button', class: 'btn secondary small', 'aria-label': 'Remove option', onclick: () => { f.choices.splice(i, 1); drawChoices(); } }, '✕')))); }
+    function drawPick() { pick.replaceChildren(...data.menu.filter(m => !find || m.name.toLowerCase().includes(find)).map(m => h('label', { class: 'jcheck' }, h('input', { type: 'checkbox', checked: used.has(m.id), onchange: e => { e.target.checked ? used.add(m.id) : used.delete(m.id); } }), h('span', null, m.name, h('span', { class: 'muted small' }, ' · ' + m.category))))); }
+    drawChoices(); drawPick();
+    dlg.append(h('form', { style: 'padding:20px;width:min(640px,92vw);max-height:88vh;overflow:auto', onsubmit: async e => {
+      e.preventDefault(); out.replaceChildren();
+      const name = f.name.trim(); if (!name) return out.replaceChildren(h('div', { class: 'alert err' }, 'Give the option group a name.'));
+      const choices = f.choices.filter(c => c.name.trim()).map(c => ({ name: c.name.trim(), price: Number(c.price) || 0 })); if (!choices.length) return out.replaceChildren(h('div', { class: 'alert err' }, 'Add at least one option.'));
+      if (new Set(choices.map(c => c.name.toLowerCase())).size !== choices.length) return out.replaceChildren(h('div', { class: 'alert err' }, 'Two options have the same name.'));
+      const max = Math.max(1, Math.min(Number(f.max) || 1, choices.length)), def = { name, required: !!f.required, max, choices }, changes = [];
+      for (const m of data.menu) {
+        const groups = m.optionGroups || [], idx = orig ? groups.findIndex(g => g.name === orig.name) : -1, want = used.has(m.id);
+        if (groups.some((g, i) => i !== idx && g.name === name)) { if (want) return out.replaceChildren(h('div', { class: 'alert err' }, `"${m.name}" already has a different group called "${name}". Choose another name or untick that dish.`)); continue; }
+        if (want) { const next = idx >= 0 ? groups.map((g, i) => i === idx ? def : g) : [...groups, def]; if (JSON.stringify(next) !== JSON.stringify(groups)) changes.push([m, next]); }
+        else if (idx >= 0) changes.push([m, groups.filter((g, i) => i !== idx)]);
+      }
+      dlg.close(); dlg.remove(); await saveGroupsOn(changes);
+    } },
+      h('h2', { style: 'margin:0 0 8px' }, orig ? 'Edit option group' : 'New option group'), h('p', { class: 'muted small', style: 'margin:0 0 6px' }, 'An option group is a set of choices customers can add to a dish, for example "Choose your sauce". Set it up once and tick every dish that should have it.'),
+      h('div', { class: 'row2' }, h('label', { class: 'f' }, 'Group name', h('input', { class: 'in', required: true, maxlength: 60, value: f.name, oninput: e => { f.name = e.target.value; } })),
+        h('label', { class: 'f' }, 'Customer can choose up to', h('input', { class: 'in', type: 'number', min: '1', max: '30', value: f.max, oninput: e => { f.max = e.target.value; } }))),
+      h('label', { class: 'switch', style: 'margin:10px 0' }, h('input', { type: 'checkbox', checked: f.required, onchange: e => { f.required = e.target.checked; } }), 'Required (the customer must choose)'),
+      h('b', null, 'Options'), ch, h('button', { type: 'button', class: 'btn secondary small', style: 'margin-top:6px', onclick: () => { f.choices.push({ name: '', price: '' }); drawChoices(); } }, '+ Add option'),
+      h('div', { style: 'margin-top:16px' }, h('b', null, 'Dishes that use this group'), h('input', { class: 'in', style: 'margin:6px 0', type: 'search', placeholder: 'Search dishes', oninput: e => { find = e.target.value.toLowerCase(); drawPick(); } }), pick),
+      out, h('div', { class: 'actions', style: 'margin-top:14px' }, h('button', { class: 'btn je-add-orange' }, 'Save'), h('button', { class: 'btn secondary', type: 'button', onclick: () => { dlg.close(); dlg.remove(); } }, 'Cancel'))));
+    document.body.append(dlg); dlg.showModal();
+  }
+  function groupsTab() {
+    const list = groupIndex();
+    return h('div', { class: 'jpanelbox' }, h('div', { class: 'jhead' }, h('div', null, h('h3', { style: 'margin:0' }, 'Option groups'), h('div', { class: 'muted small' }, 'Sets of choices you can add to your dishes, such as sauces or toppings.')), h('div', { class: 'spacer' }), h('button', { class: 'btn je-add-orange', type: 'button', onclick: () => groupDialog(null) }, '+ New option group')),
+      list.length ? list.map(g => h('div', { class: 'jgcard' }, h('div', { class: 'jgtop' }, h('div', { style: 'min-width:0' }, h('b', null, g.name), ' ', h('span', { class: 'pill ' + (g.required ? 'warn' : '') }, g.required ? 'Required' : 'Optional'), ' ', h('span', { class: 'pill' }, 'Up to ' + g.max), g.sigs.size > 1 ? h('span', { class: 'pill closed', style: 'margin-left:6px' }, 'Different on some dishes') : null),
+          h('div', { class: 'actions', style: 'margin:0' }, h('button', { class: 'btn secondary small', type: 'button', onclick: () => groupDialog(g) }, 'Edit'), h('button', { class: 'btn secondary small', type: 'button', onclick: async () => { if (!(await FE.confirm(`Remove "${g.name}" from all ${g.items.length} dish${g.items.length > 1 ? 'es' : ''}?`, { ok: 'Remove group', danger: true }))) return; await saveGroupsOn(g.items.map(m => [m, (m.optionGroups || []).filter(x => x.name !== g.name)])); } }, 'Delete'))),
+        h('div', { class: 'muted small', style: 'margin-top:6px' }, g.choices.slice(0, 6).map(c => c.name + (c.price > 0 ? ' (+' + money(c.price) + ')' : '')).join(' · ') + (g.choices.length > 6 ? ` · +${g.choices.length - 6} more` : '')),
+        h('div', { class: 'small', style: 'margin-top:6px' }, `Used by ${g.items.length} dish${g.items.length > 1 ? 'es' : ''}: `, h('span', { class: 'muted' }, g.items.slice(0, 5).map(m => m.name).join(', ') + (g.items.length > 5 ? ` and ${g.items.length - 5} more` : ''))))) : h('div', { class: 'jempty muted' }, 'No option groups yet. Create one, then choose the dishes that use it.'));
+  }
+  function optionsTab() {
+    const map = new Map();
+    for (const g of groupIndex()) for (const c of g.choices) { if (!map.has(c.name)) map.set(c.name, { name: c.name, prices: new Set(), groups: [] }); const e = map.get(c.name); e.prices.add(Number(c.price)); e.groups.push(g.name); }
+    const list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    async function edit(o) {
+      const dlg = h('dialog', { class: 'odlg' }), f = { name: o.name, price: [...o.prices][0] }, out = h('div');
+      dlg.append(h('form', { style: 'padding:20px;min-width:min(420px,88vw)', onsubmit: async e => {
+        e.preventDefault(); const name = f.name.trim(), price = Number(f.price); if (!name || !Number.isFinite(price) || price < 0) return out.replaceChildren(h('div', { class: 'alert err' }, 'Enter a name and a price of 0 or more.'));
+        const changes = [];
+        for (const m of data.menu) {
+          let touched = false; const next = [];
+          for (const g of m.optionGroups || []) {
+            if (!g.choices.some(c => c.name === o.name)) { next.push(g); continue; }
+            if (name !== o.name && g.choices.some(c => c.name === name)) return out.replaceChildren(h('div', { class: 'alert err' }, `Group "${g.name}" on "${m.name}" already has an option called "${name}".`));
+            touched = true; next.push({ ...g, choices: g.choices.map(c => c.name === o.name ? { name, price } : c) });
+          }
+          if (touched) changes.push([m, next]);
+        }
+        dlg.close(); dlg.remove(); await saveGroupsOn(changes);
+      } }, h('h2', { style: 'margin:0 0 6px' }, 'Edit option'), h('p', { class: 'muted small', style: 'margin:0 0 6px' }, 'The change applies everywhere this option is used.'),
+        h('label', { class: 'f' }, 'Name', h('input', { class: 'in', required: true, maxlength: 60, value: f.name, oninput: e => { f.name = e.target.value; } })), h('label', { class: 'f' }, 'Extra price (£, 0 = free)', h('input', { class: 'in', type: 'number', step: '0.01', min: '0', required: true, value: f.price, oninput: e => { f.price = e.target.value; } })),
+        out, h('div', { class: 'actions', style: 'margin-top:14px' }, h('button', { class: 'btn je-add-orange' }, 'Save'), h('button', { class: 'btn secondary', type: 'button', onclick: () => { dlg.close(); dlg.remove(); } }, 'Cancel'))));
+      document.body.append(dlg); dlg.showModal();
+    }
+    return h('div', { class: 'jpanelbox' }, h('div', { class: 'jhead' }, h('div', null, h('h3', { style: 'margin:0' }, 'Options'), h('div', { class: 'muted small' }, 'Every option used in your option groups. Editing one changes it everywhere.'))),
+      list.length ? h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Option', 'Extra price', 'In option groups', ''].map(x => h('th', null, x)))),
+        h('tbody', null, list.map(o => h('tr', null, h('td', null, h('b', null, o.name)), h('td', null, [...o.prices].length > 1 ? 'Varies' : Number([...o.prices][0]) > 0 ? '+' + money([...o.prices][0]) : 'Free'), h('td', { class: 'muted small' }, [...new Set(o.groups)].join(', ')), h('td', null, h('button', { class: 'btn secondary small', type: 'button', onclick: () => edit(o) }, 'Edit'))))))) : h('div', { class: 'jempty muted' }, 'No options yet. Create an option group first.'));
+  }
+  const shareIcon = () => { const el = h('span', { class: 'ico', 'aria-hidden': 'true' }); el.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'; return el; };
+  const circleBtn = (label, svg, fn) => { const b = h('button', { type: 'button', class: 'jcircle', 'aria-label': label, title: label, onclick: fn }); b.innerHTML = svg; return b; };
   function menuTab() {
-    const m0 = data.menuPublish, cats = data.categories, total = data.menu.length, r = data.restaurant;
-    const selCat = menuUi.cat !== 'all' ? cats.find(c => c.name === menuUi.cat) : null; if (menuUi.cat !== 'all' && !selCat) menuUi.cat = 'all';
-    const when = m0.publishedAt ? new Date(m0.publishedAt).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    const status = !m0.everPublished ? h('div', { class: 'jstatus warn' }, h('b', null, 'Not published yet. '), 'Customers cannot see your restaurant until you publish your menu.')
+    const m0 = data.menuPublish, cats = data.categories;
+    if (!cats.some(c => c.name === menuUi.cat)) menuUi.cat = cats[0] ? cats[0].name : '';
+    const selCat = cats.find(c => c.name === menuUi.cat), when = m0.publishedAt ? new Date(m0.publishedAt).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const canPublish = data.menu.some(x => x.available) && (!m0.everPublished || m0.dirty);
+    const statusLine = !m0.everPublished ? h('div', { class: 'jstatus warn' }, h('b', null, 'Not published yet. '), 'Customers cannot see your restaurant until you publish your menu.')
       : m0.dirty ? h('div', { class: 'jstatus warn' }, h('b', null, 'Unpublished changes: '), changeText(m0) + '. Customers still see the menu published on ' + when + '.')
       : h('div', { class: 'jstatus ok' }, h('b', null, '✓ Your menu is live. '), 'Last published ' + when + '.');
-    const hero = h('div', { class: 'je-menu-hero' },
-      h('div', { class: 'je-menu-top' }, h('div', null, h('h2', { style: 'margin:0' }, 'Menu'), h('div', { class: 'muted' }, `${r.name} · ${total} item${total === 1 ? '' : 's'} in ${cats.length} categor${cats.length === 1 ? 'y' : 'ies'}`)),
-        h('div', { class: 'actions', style: 'margin:0' }, m0.dirty && m0.everPublished ? h('button', { class: 'btn secondary', type: 'button', onclick: discardMenu }, 'Discard changes') : null, h('button', { class: 'btn je-publish-btn', type: 'button', disabled: !data.menu.some(x => x.available) || (m0.everPublished && !m0.dirty), onclick: publishMenu }, 'Publish menu'))),
-      status,
-      h('div', { class: 'je-about-panel' }, h('button', { type: 'button', class: 'je-about-toggle', 'aria-expanded': menuUi.about ? 'true' : 'false', onclick: () => { menuUi.about = !menuUi.about; draw(); } }, 'About your menu', h('span', null, menuUi.about ? '▲' : '▼')),
-        menuUi.about ? h('div', { class: 'je-about-body muted' }, 'Changes you make here are saved as a draft. Customers keep seeing the last published menu until you press Publish menu. Marking a dish as sold out always applies straight away. Photos are 4:3 landscape (best 1024 × 768 px).') : null),
-      h('div', { class: 'je-menu-tabs', role: 'tablist' }, [['items', 'Items'], ['picture', 'Main picture']].map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': menuUi.tab === k ? 'true' : 'false', class: 'je-tab-btn' + (menuUi.tab === k ? ' on' : ''), onclick: () => { menuUi.tab = k; draw(); } }, t))));
-    if (menuUi.tab === 'picture') return h('div', { class: 'je-menu-wrap' }, hero, h('div', { style: 'margin-top:16px' }, mainPicturePanel()));
-    if (!cats.length) return h('div', { class: 'je-menu-wrap' }, hero, h('div', { class: 'panel', style: 'margin-top:16px;text-align:center' }, h('h3', null, 'Start with a category'), h('p', { class: 'muted' }, 'Categories group your dishes, for example Starters, Mains and Drinks.'), h('button', { class: 'btn je-add-orange', type: 'button', onclick: addCategory }, '+ Add your first category')));
-    const count = c => data.menu.filter(x => x.category === c.name).length;
-    const side = h('aside', { class: 'je-cat-side', 'aria-label': 'Categories' }, h('div', { class: 'je-cat-head' }, h('b', null, 'Categories'), menuUi.reorder ? h('span', { class: 'muted small' }, 'Reordering') : null),
+    const notice = h('div', { class: 'jnotice' },
+      h('div', { class: 'jnotice-row' }, h('div', { style: 'min-width:0;flex:1' }, h('h3', null, 'Happy with all your changes?'), h('p', null, 'Make all your changes and Publish them to your customers.')),
+        h('div', { class: 'actions', style: 'margin:0;align-items:center' }, m0.dirty && m0.everPublished ? h('button', { class: 'linkbtn', type: 'button', style: 'margin:0 6px', onclick: discardMenu }, 'Discard changes') : null,
+          h('button', { class: 'jpublish', type: 'button', disabled: !canPublish, onclick: publishMenu }, shareIcon(), 'Publish'))),
+      statusLine,
+      h('button', { type: 'button', class: 'je-about-toggle', 'aria-expanded': menuUi.about ? 'true' : 'false', onclick: () => { menuUi.about = !menuUi.about; draw(); } }, h('span', null, 'ⓘ  About menu changes'), h('span', null, menuUi.about ? '⌃' : '⌄')),
+      menuUi.about ? h('div', { class: 'je-about-body muted' }, 'Changes you make here are saved as a draft. Customers keep seeing the last published menu until you press Publish. Marking a dish as sold out (the switch on each dish) always applies straight away. Dish photos are 4:3 landscape, best 1024 × 768 px.') : null);
+    const tabsRow = h('div', { class: 'je-menu-tabs', role: 'tablist' }, [['overview', 'Overview'], ['groups', 'Option groups'], ['options', 'Options'], ['picture', 'Main picture']].map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': menuUi.tab === k ? 'true' : 'false', class: 'je-tab-btn' + (menuUi.tab === k ? ' on' : ''), onclick: () => { menuUi.tab = k; draw(); } }, t)));
+    const addWrap = h('div', { class: 'jaddwrap' }, h('button', { type: 'button', class: 'btn je-add-orange', 'aria-haspopup': 'menu', onclick: e => {
+      e.stopPropagation(); const had = addWrap.querySelector('.jpop'); document.querySelectorAll('.jpop').forEach(x => x.remove()); if (had) return;
+      const act = (label, fn) => h('button', { type: 'button', role: 'menuitem', onclick: () => { document.querySelectorAll('.jpop').forEach(x => x.remove()); fn(); } }, label);
+      addWrap.append(h('div', { class: 'jpop left', role: 'menu' }, act('Item', () => { if (!cats.length) return addCategory(); menuUi.tab = 'overview'; itemDialog(null, selCat ? selCat.name : ''); }), act('Category', addCategory), act('Option group', () => groupDialog(null))));
+    } }, '+ Add new'));
+    const head = h('div', { class: 'je-menu-wrap' }, h('h1', { class: 'jtitle' }, 'Your menu'), notice, tabsRow, h('div', { style: 'margin:16px 0' }, addWrap));
+    if (menuUi.tab === 'groups') return h('div', { class: 'je-menu-wrap' }, ...head.childNodes, groupsTab());
+    if (menuUi.tab === 'options') return h('div', { class: 'je-menu-wrap' }, ...head.childNodes, optionsTab());
+    if (menuUi.tab === 'picture') return h('div', { class: 'je-menu-wrap' }, ...head.childNodes, mainPicturePanel());
+    if (!cats.length) return h('div', { class: 'je-menu-wrap' }, ...head.childNodes, h('div', { class: 'panel', style: 'text-align:center' }, h('h3', null, 'Start with a category'), h('p', { class: 'muted' }, 'Categories group your dishes, for example Starters, Mains and Drinks.'), h('button', { class: 'btn je-add-orange', type: 'button', onclick: addCategory }, '+ Add your first category')));
+    const side = h('aside', { class: 'je-cat-side', 'aria-label': 'Categories' }, h('div', { class: 'je-cat-head' }, h('b', { style: 'font-size:1.05rem' }, 'Categories'), h('button', { type: 'button', class: 'jreorder' + (menuUi.catReorder ? ' on' : ''), 'aria-pressed': menuUi.catReorder ? 'true' : 'false', onclick: () => { menuUi.catReorder = !menuUi.catReorder; draw(); } }, menuUi.catReorder ? '✓ Done' : '☰ Reorder')),
       h('button', { type: 'button', class: 'btn secondary small je-add-cat-btn', onclick: addCategory }, '+ Add category'),
-      h('button', { type: 'button', class: 'je-cat-item' + (menuUi.cat === 'all' ? ' on' : ''), onclick: () => { menuUi.cat = 'all'; draw(); } }, `All items (${total})`),
-      ...cats.map((c, i) => h('div', { class: 'jcatrow' }, h('button', { type: 'button', class: 'je-cat-item' + (menuUi.cat === c.name ? ' on' : ''), onclick: () => { menuUi.cat = c.name; draw(); } }, `${c.name} (${count(c)})`),
-        menuUi.reorder ? h('span', { class: 'jcatmv' }, h('button', { type: 'button', class: 'btn secondary small', disabled: i === 0, 'aria-label': 'Move category up', onclick: () => moveCategory(i, -1) }, '↑'), h('button', { type: 'button', class: 'btn secondary small', disabled: i === cats.length - 1, 'aria-label': 'Move category down', onclick: () => moveCategory(i, 1) }, '↓')) : null)));
-    const itemsOf = c => data.menu.filter(x => x.category === c.name);
-    const groups = (selCat ? [selCat] : cats).map(c => { const list = itemsOf(c); return h('section', { class: 'jgroup' }, selCat ? null : h('h3', { class: 'jgroup-title' }, `${c.name} `, h('span', { class: 'muted' }, `(${list.length})`)), list.length ? list.map((m, i) => itemRow(m, list, i)) : h('div', { class: 'jempty muted' }, 'No dishes in this category yet.')); });
-    const search = h('div', { class: 'je-search-wrap' }, h('span', { class: 'je-search-ico', 'aria-hidden': 'true' }, '🔍'), h('input', { class: 'in', style: 'padding-left:40px', type: 'search', placeholder: 'Search dishes', 'aria-label': 'Search dishes', value: menuUi.q, oninput: e => { menuUi.q = e.target.value; applyFilter(); } }));
-    const listBox = h('div', { class: 'jlist' }, ...groups);
-    function applyFilter() {
-      const q = menuUi.q.trim().toLowerCase(); let shown = 0;
-      listBox.querySelectorAll('.jmi').forEach(r => { const ok = !q || r.dataset.name.includes(q); r.hidden = !ok; if (ok) shown++; });
-      listBox.querySelectorAll('.jgroup').forEach(g => { const any = [...g.querySelectorAll('.jmi')].some(r => !r.hidden); g.hidden = !!q && !any; });
-      if (nomatch) nomatch.hidden = !(q && !shown);
+      ...cats.map((c, i) => h('div', { class: 'jcatrow' }, h('button', { type: 'button', class: 'je-cat-item' + (menuUi.cat === c.name ? ' on' : ''), onclick: () => { menuUi.cat = c.name; menuUi.q = ''; draw(); } }, c.name),
+        menuUi.catReorder ? h('span', { class: 'jcatmv' }, h('button', { type: 'button', class: 'btn secondary small', disabled: i === 0, 'aria-label': 'Move category up', onclick: () => moveCategory(i, -1) }, '↑'), h('button', { type: 'button', class: 'btn secondary small', disabled: i === cats.length - 1, 'aria-label': 'Move category down', onclick: () => moveCategory(i, 1) }, '↓')) : null)));
+    const listBox = h('div', { class: 'jlist' });
+    function renderList() {
+      const q = menuUi.q.trim().toLowerCase();
+      if (q) {
+        const groups = cats.map(c => [c, data.menu.filter(m => m.category === c.name && (m.name + ' ' + (m.description || '')).toLowerCase().includes(q))]).filter(([, l]) => l.length);
+        listBox.replaceChildren(...(groups.length ? groups.map(([c, l]) => h('section', { class: 'jgroup' }, h('h3', { class: 'jgroup-title' }, c.name), l.map((m, i) => itemRow(m, l, i)))) : [h('div', { class: 'jempty muted' }, 'No dishes match your search.')]));
+        return;
+      }
+      const list = data.menu.filter(m => m.category === selCat.name);
+      listBox.replaceChildren(h('div', { class: 'jcathead' }, h('h2', { style: 'margin:0' }, selCat.name), h('div', { class: 'spacer' }),
+        circleBtn('Rename category', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16v4zM13.500 6.500l4 4"/></svg>', () => renameCategory(selCat)),
+        circleBtn('Delete category', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>', () => deleteCategory(selCat))),
+        h('div', { class: 'jrow2' }, h('button', { type: 'button', class: 'btn secondary small', onclick: () => itemDialog(null, selCat.name) }, '+ Add new'), h('div', { class: 'spacer' }), h('button', { type: 'button', class: 'jreorder' + (menuUi.reorder ? ' on' : ''), 'aria-pressed': menuUi.reorder ? 'true' : 'false', onclick: () => { menuUi.reorder = !menuUi.reorder; draw(); } }, menuUi.reorder ? '✓ Done' : '☰ Reorder')),
+        ...(list.length ? list.map((m, i) => itemRow(m, list, i)) : [h('div', { class: 'jempty muted' }, 'No dishes in this category yet. Press "+ Add new" to add the first one.')]));
     }
-    const nomatch = h('div', { class: 'jempty muted', hidden: true }, 'No dishes match your search.');
-    const head = h('div', { class: 'jhead' }, h('h3', { style: 'margin:0' }, selCat ? selCat.name : 'All items', h('span', { class: 'muted', style: 'font-weight:500' }, ` (${selCat ? count(selCat) : total})`)), h('div', { class: 'spacer' }),
-      selCat ? [h('button', { type: 'button', class: 'btn secondary small', onclick: () => renameCategory(selCat) }, 'Rename'), h('button', { type: 'button', class: 'btn secondary small', onclick: () => deleteCategory(selCat) }, 'Delete')] : null,
-      h('button', { type: 'button', class: 'btn secondary small' + (menuUi.reorder ? ' on' : ''), 'aria-pressed': menuUi.reorder ? 'true' : 'false', onclick: () => { menuUi.reorder = !menuUi.reorder; draw(); } }, menuUi.reorder ? '✓ Done' : '☰ Reorder'),
-      h('button', { type: 'button', class: 'btn je-add-orange', onclick: () => itemDialog(null, selCat ? selCat.name : '') }, '+ Add new'));
-    const out = h('div', { class: 'je-menu-wrap' }, hero, h('div', { class: 'je-menu-grid', style: 'margin-top:16px' }, side, h('div', { class: 'jmain' }, head, search, listBox, nomatch)));
-    queueMicrotask(applyFilter); return out;
+    const search = h('div', { class: 'je-search-wrap' }, h('span', { class: 'je-search-ico', 'aria-hidden': 'true' }, '🔍'), h('input', { class: 'in', style: 'padding-left:40px', type: 'search', placeholder: 'Search your menu…', 'aria-label': 'Search your menu', value: menuUi.q, oninput: e => { menuUi.q = e.target.value; renderList(); } }));
+    renderList();
+    return h('div', { class: 'je-menu-wrap' }, ...head.childNodes, h('div', { class: 'je-menu-grid' }, side, h('div', { class: 'jmain' }, search, listBox)));
   }
   function quickPhoto(m) {
     const pick = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', onchange: async e => {
