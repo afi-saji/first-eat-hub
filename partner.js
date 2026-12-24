@@ -562,15 +562,26 @@
     async function list() {
       put(box, h('p', { class: 'muted' }, 'Loading…'));
       try {
-        const d = await call('api/payments'), unpaid = d.weeks.filter(w => w.direction === 'pay' && w.status !== 'Paid' && !w.current);
-        put(box,
-          h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'How payments work'), h('p', { class: 'muted small', style: 'margin:0' }, `Customers pay you directly, in cash or by card machine. Each week (Monday to Sunday) First Eat adds up your completed orders and charges its fees (${d.rates.commission}% commission${d.rates.perOrderFee ? ', ' + money(d.rates.perOrderFee) + ' per order' : ''}${d.rates.vat ? ', plus ' + d.rates.vat + '% VAT' : ''}, and any campaigns). You pay that statement by bank transfer within ${d.rates.termsDays} days.`),
-          unpaid.length ? h('div', { class: 'alert err' }, `${unpaid.length} statement${unpaid.length > 1 ? 's' : ''} to pay: ${money(unpaid.reduce((x, w) => x + w.due, 0))} in total.`) : null,
-          h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 8px' }, 'Weekly statements'), h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Week', 'Orders', 'Customers paid you', 'Amount', 'Status', ''].map(x => h('th', null, x)))),
-            h('tbody', null, d.weeks.map(w => h('tr', null, h('td', null, weekText(w.start, w.end), w.current ? h('span', { class: 'pill warn', style: 'margin-left:6px' }, 'this week') : null), h('td', null, w.orders), h('td', null, money(w.customerPaid)), h('td', null, w.direction === 'receive' ? '+' + money(-w.due) : money(w.due)), h('td', null, payPill(w)),
-              h('td', null, h('button', { class: 'btn secondary small', onclick: () => { payState.sel = w.start; open(); } }, 'Open'))
-      } catch (e) { put(box, err(e.message), h('button', { class: 'btn', onclick: list }, 'Try again')); }
+        async function list() {
+    put(box, h('p', { class: 'muted' }, 'Loading...'));
+    try {
+      const d = await call('api/payments', unpaid...);
+      put(
+        box,
+        h('div', { class: 'panel' }, h('h2', ...)),
+        unpaid.length ? h('div', { class: 'alert' }, ...) : null,
+        h('div', { class: 'panel' },
+          h('h2', ...),
+          h('tbody', null, d.weeks.map(w => h('tr', null,
+            // ... baaki <td> cells ...
+            h('td', null, h('button', { class: 'btn secondary small', onclick: () => { payState.sel = w.start; open(); } }, 'Open'))
+          )))
+        )
+      );
+    } catch (e) {
+      put(box, err(e.message), h('button', ...));
     }
+  }
     async function open() {
       put(box, h('p', { class: 'muted' }, 'Loading…'));
       try {
