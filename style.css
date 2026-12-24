@@ -503,3 +503,40 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr;
   }
 }
+/* Partner Hub Home — fallback card layout */
+.content .home-stats,
+.content .stats-row,
+.content .kpi-row{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin:12px 0 18px;
+}
+.content .home-stats > *,
+.content .stats-row > *,
+.content .kpi-row > *,
+.content .perf-card,
+.content .rating-card{
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:14px !important;
+  padding:16px !important;
+  box-shadow:var(--shadow) !important;
+  text-align:left !important;
+}
+.content .useful-links button,
+.content .useful-links a,
+.content .tips-list button,
+.content .tips-list a{
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:14px !important;
+  padding:16px 18px !important;
+  box-shadow:var(--shadow) !important;
+  color:var(--ink) !important;
+  text-align:left !important;
+  text-decoration:none !important;
+}
+@media(max-width:760px){
+  .content .home-stats,.content .stats-row,.content .kpi-row{grid-template-columns:1fr}
+}
