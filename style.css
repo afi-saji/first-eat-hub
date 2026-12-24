@@ -1139,15 +1139,3 @@ body.partner{background:#fcfbfa}
   color: #f36d00;
   text-decoration: underline;
 }
-/* First Eat Menu & Card Helpers (replaces legacy je-* classes) */
-.fe-menu-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.fe-menu-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.fe-cat-side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
-.fe-search{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;margin:10px 0 14px}
-.fe-cat-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.fe-card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
-.fe-thumb{height:150px;background:var(--brand-soft);overflow:hidden}
-.fe-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.fe-card-body{padding:12px 14px}
-.fe-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.fe-price-box{font-weight:700;white-space:nowrap}
