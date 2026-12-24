@@ -560,19 +560,42 @@
   function statementsTab() {
     const box = h('div');
     async function list() {
-      put(box, h('p', { class: 'muted' }, 'Loading…'));
-      try {
-        async function list() {
-    put(box, h('p', { class: 'muted' }, 'Loading...'));
-    try {
-      const d = await call('api/payments', unpaid...);
-      put(
-        box,
-        h('div', { class: 'panel' }, h('h2', ...)),
-        unpaid.length ? h('div', { class: 'alert' }, ...) : null,
-        h('div', { class: 'panel' },
-          h('h2', ...),
-          h('tbody', null, d.weeks.map(w => h('tr', null,
+  put(box, h('p', { class: 'muted' }, 'Loading…'));
+  try {
+    const d = await call('/api/payments');
+    const weeks = Array.isArray(d?.weeks) ? d.weeks : [];
+    const unpaid = Array.isArray(d?.unpaid)
+      ? d.unpaid
+      : weeks.filter(w => !w.paid && Number(w.balance || 0) > 0);
+
+    put(
+      box,
+      h('div', { class: 'panel' }, h('h2', null, 'Statements')),
+      unpaid.length
+        ? h('div', { class: 'alert' }, `${unpaid.length} unpaid statement(s)`)
+        : null,
+      h('div', { class: 'panel' },
+        h('h2', null, 'Weekly payouts'),
+        h('table', null,
+          h('tbody', null, weeks.map(w => h('tr', { key: w.start },
+            h('td', null, kText(w.start, w.end)),
+            h('td', null, w.status || (w.paid ? 'Paid' : 'Open')),
+            h('td', null, h('button', {
+              class: 'btn secondary small',
+              onclick: () => { payState.sel = w.start; open(); }
+            }, 'Open'))
+          )))
+        )
+      )
+    );
+  } catch (e) {
+    put(
+      box,
+      err(e.message),
+      h('button', { class: 'btn secondary small', onclick: list }, 'Retry')
+    );
+  }
+}
             // ... baaki <td> cells ...
             h('td', null, h('button', { class: 'btn secondary small', onclick: () => { payState.sel = w.start; open(); } }, 'Open'))
           )))
