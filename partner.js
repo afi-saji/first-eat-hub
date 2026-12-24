@@ -596,11 +596,7 @@
     );
   }
 }
-            // ... baaki <td> cells ...
-            h('td', null, h('button', { class: 'btn secondary small', onclick: () => { payState.sel = w.start; open(); } }, 'Open'))
-          )))
-        )
-      );
+
     } catch (e) {
       put(box, err(e.message), h('button', ...));
     }
