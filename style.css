@@ -678,3 +678,31 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr;
   }
 }
+/* First Eat Partner Hub — Today KPIs & Performance pill */
+.homejt .hhero button[class*="perf"],
+.homejt .hhero .perf-btn {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.homejt .hhero .today-stats,
+.homejt .hhero .kpis,
+.homejt .hhero .stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+@media (max-width: 760px) {
+  .homejt .hhero .today-stats,
+  .homejt .hhero .kpis,
+  .homejt .hhero .stats {
+    grid-template-columns: 1fr;
+  }
+}
