@@ -597,9 +597,7 @@
   }
 }
 
-    } catch (e) {
-      put(box, err(e.message), h('button', ...));
-    }
+   
   }
     async function open() {
       put(box, h('p', { class: 'muted' }, 'Loading…'));
