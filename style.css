@@ -1306,3 +1306,28 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr !important;
   }
 }
+
+
+/* ===== MOBILE FIX: restaurant/menu page must fit the phone screen ===== */
+html{-webkit-text-size-adjust:100%}
+@media(max-width:1024px){
+  html{overflow-x:hidden}
+  body{max-width:100%}
+  /* "1fr" can grow wider than the screen when the category bar has many names; minmax(0,1fr) cannot */
+  .wrap.layout,.layout{grid-template-columns:minmax(0,1fr)!important;padding-left:12px;padding-right:12px;gap:14px}
+  .layout>*{min-width:0;max-width:100%}
+  .catnav{max-width:100%;width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .catnav::-webkit-scrollbar{display:none}
+  .rhead .wrap{padding-left:12px;padding-right:12px}
+  .rhead .cover{height:auto;aspect-ratio:2/1;max-height:220px;max-width:100%}
+  .item,.item .info{min-width:0}
+  .item .info *{overflow-wrap:anywhere}
+  img{max-width:100%}
+  .optmodal{padding:8px}
+  .optbox,.fe-modal{max-height:94vh;max-height:94dvh}
+}
+@media(max-width:480px){
+  header.top .wrap{gap:6px}
+  header.top .nav-link,header.top .btn{padding-left:6px;padding-right:6px;font-size:.85rem}
+  .steps{gap:4px;font-size:.78rem}
+}
