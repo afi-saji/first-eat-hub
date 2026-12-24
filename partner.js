@@ -1,5 +1,9 @@
 (function () {
   'use strict';
+  if (!window.FE) {
+    console.warn('First Eat Partner Hub: FE helper missing');
+    return;
+  }
   const { h, api, money, toast, dateTime, readImage, readImageCrop, stars } = FE;
   const app = document.getElementById('app'), logoutBtn = document.getElementById('logout'), who = document.getElementById('who'), bell = document.getElementById('bell'), appsBtn = document.getElementById('apps');
   const P = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
@@ -174,6 +178,10 @@
   const scheduleClose = () => { clearTimeout(flyTimer); flyTimer = setTimeout(closeFly, 220); };
   document.addEventListener('click', e => { if (fly && !e.target.closest('.flyout') && !e.target.closest('.navitem')) closeFly(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFly(); });
+  document.addEventListener('cancel', e => {
+    const dlg = e.target;
+    if (dlg && dlg.tagName === 'DIALOG') dlg.remove();
+  }, true);
 
   function draw() {
     closeFly();
@@ -200,7 +208,7 @@
     app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' + (tab === 'home' && !sub ? ' wide' : '') }, ...(tab === 'home' && !sub ? [route[2]()] : isMenu ? [crumbs, route[2]()] : [crumbs, head, route[2]()]), siteFooter())));
     window.scrollTo(0, scroll);
   }
-  const settingsBody = (over = {}) => { const r = data.restaurant; return { name: r.name, cuisine: r.cuisine, category: r.category, description: r.description, service: r.service, deliveryFee: r.deliveryFee, minimum: r.minimum, preparationTime: r.preparationTime, online: r.online, openingHours: r.openingHours, image: r.image, address: r.address, phone: r.phone, deliveryAreas: r.deliveryAreas, takesBookings: r.takesBookings, ...over }; };
+  const settingsBody = (over = {}) => ({ ...data.restaurant, ...over });
 
   /* ---------- orders ---------- */
   function ordersTab() {
@@ -556,7 +564,7 @@
       try {
         const d = await call('api/payments'), unpaid = d.weeks.filter(w => w.direction === 'pay' && w.status !== 'Paid' && !w.current);
         put(box,
-          h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'How payments work'), h('p', { class: 'muted small', style: 'margin:0' }, `Customers pay you directly, in cash or by card machine. Each week (Monday to Sunday) First Eat adds up your completed orders and charges its fees (${d.rates.commission}% commission${d.rates.perOrderFee ? ', ' + money(d.rates.perOrderFee) + ' per order' : ''}${d.rates.vat ? ', plus ' + d.rates.vat + '% VAT' : ''}, and any campaigns). You pay that statement by bank transfer within ${d.rates.termsDays} days.`)),
+          h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 6px' }, 'How payments work'), h('p', { class: 'muted small', style: 'margin:0' }, `Customers pay you directly, in cash or by card machine. Each week (Monday to Sunday) First Eat adds up your completed orders and charges its fees (${d.rates.commission}% commission${d.rates.perOrderFee ? ', ' + money(d.rates.perOrderFee) + ' per order' : ''}${d.rates.vat ? ', plus ' + d.rates.vat + '% VAT' : ''}, and any campaigns). You pay that statement by bank transfer within ${d.rates.termsDays} days.`),
           unpaid.length ? h('div', { class: 'alert err' }, `${unpaid.length} statement${unpaid.length > 1 ? 's' : ''} to pay: ${money(unpaid.reduce((x, w) => x + w.due, 0))} in total.`) : null,
           h('div', { class: 'panel' }, h('h2', { style: 'margin:0 0 8px' }, 'Weekly statements'), h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Week', 'Orders', 'Customers paid you', 'Amount', 'Status', ''].map(x => h('th', null, x)))),
             h('tbody', null, d.weeks.map(w => h('tr', null, h('td', null, weekText(w.start, w.end), w.current ? h('span', { class: 'pill warn', style: 'margin-left:6px' }, 'this week') : null), h('td', null, w.orders), h('td', null, money(w.customerPaid)), h('td', null, w.direction === 'receive' ? '+' + money(-w.due) : money(w.due)), h('td', null, payPill(w)),
@@ -792,7 +800,11 @@
   }
   const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   function downloadCsv(name, header, rows) {
-    const text = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })), download: name }); document.body.append(a); a.click(); a.remove();
+    const text = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
+    const a = h('a', { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function historyTab() {
     if (hist.rows === null && !hist.loading) fetchHistory();
@@ -1358,4 +1370,4 @@
   }
 
   if (token) load(true); else auth();
-})()
+})();
