@@ -18,10 +18,10 @@
     customers: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>',
     performance: '<path d="M4 20v-5M10 20v-8M16 20v-6"/><path d="M4 10l5-4 4 3 6-5"/><path d="M15 4h4v4"/>',
     clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6M4 5l2 2"/>',
-    eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 6.2A9.5 9.5 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.5 2-2.8 3.1M6.7 7.7C4.6 9 3.3 10.8 2.5 12c1 1.5 4.5 6 9.5 6 1.4 0 2.700-.3 3.8-.8"/><path d="M9.9 10a3 3 0 0 0 4.100 4.100"/>',
-    refund: '<circle cx="12" cy="6" r="3"/><path d="M5 20c1-4 3-6 7-6M3 17l5 2.500c1 .5 2 .5 3 0l8-4a1.500 1.500 0 0 0-1.400-2.600L15 13.500"/>',
+    eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 6.2A9.5 9.5 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.5 2-2.8 3.1M6.7 7.7C4.6 9 3.3 10.8 2.5 12c1 1.5 4.5 6 9.5 6 1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/>',
+    refund: '<circle cx="12" cy="6" r="3"/><path d="M5 20c1-4 3-6 7-6M3 17l5 2.5c1 .5 2 .5 3 0l8-4a1.5 1.5 0 0 0-1.4-2.6L15 13.5"/>',
     invoice: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
-    offer: '<path d="M12 2l2.200 2.300 3.100-.5.900 3 2.800 1.500-1 3 1 3-2.800 1.500-.9 3-3.100-.5L12 22l-2.200-2.200-3.100.5-.900-3L3 15.700l1-3-1-3 2.800-1.500.9-3 3.100.5L12 2z"/><path d="M9 15l6-6M9.500 9.500h.1M14.500 14.500h.1"/>',
+    offer: '<path d="M12 2l2.2 2.3 3.1-.5.9 3 2.8 1.5-1 3 1 3-2.8 1.5-.9 3-3.1-.5L12 22l-2.2-2.2-3.1.5-.9-3L3 15.7l1-3-1-3 2.8-1.5.9-3 3.1.5L12 2z"/><path d="M9 15l6-6M9.5 9.5h.1M14.5 14.5h.1"/>',
     chevron: '<path d="M9 5l7 7-7 7"/>',
     payments: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
     marketing: '<path d="M4 10v4h3l8 4V6L7 10H4z"/><path d="M18 9a4 4 0 0 1 0 6M8 14l1 6h3l-1-5"/>',
@@ -560,45 +560,42 @@
   function statementsTab() {
     const box = h('div');
     async function list() {
-  put(box, h('p', { class: 'muted' }, 'Loading…'));
-  try {
-    const d = await call('/api/payments');
-    const weeks = Array.isArray(d?.weeks) ? d.weeks : [];
-    const unpaid = Array.isArray(d?.unpaid)
-      ? d.unpaid
-      : weeks.filter(w => !w.paid && Number(w.balance || 0) > 0);
+      put(box, h('p', { class: 'muted' }, 'Loading…'));
+      try {
+        const d = await call('api/payments');
+        const weeks = Array.isArray(d?.weeks) ? d.weeks : [];
+        const unpaid = Array.isArray(d?.unpaid)
+          ? d.unpaid
+          : weeks.filter(w => !w.paid && Number(w.balance || 0) > 0);
 
-    put(
-      box,
-      h('div', { class: 'panel' }, h('h2', null, 'Statements')),
-      unpaid.length
-        ? h('div', { class: 'alert' }, `${unpaid.length} unpaid statement(s)`)
-        : null,
-      h('div', { class: 'panel' },
-        h('h2', null, 'Weekly payouts'),
-        h('table', null,
-          h('tbody', null, weeks.map(w => h('tr', { key: w.start },
-            h('td', null, kText(w.start, w.end)),
-            h('td', null, w.status || (w.paid ? 'Paid' : 'Open')),
-            h('td', null, h('button', {
-              class: 'btn secondary small',
-              onclick: () => { payState.sel = w.start; open(); }
-            }, 'Open'))
-          )))
-        )
-      )
-    );
-  } catch (e) {
-    put(
-      box,
-      err(e.message),
-      h('button', { class: 'btn secondary small', onclick: list }, 'Retry')
-    );
-  }
-}
-
-   
-  }
+        put(
+          box,
+          h('div', { class: 'panel' }, h('h2', null, 'Statements')),
+          unpaid.length
+            ? h('div', { class: 'alert' }, `${unpaid.length} unpaid statement(s)`)
+            : null,
+          h('div', { class: 'panel' },
+            h('h2', null, 'Weekly payouts'),
+            h('table', { class: 'ptable' },
+              h('tbody', null, weeks.map(w => h('tr', { key: w.start },
+                h('td', null, weekText(w.start, w.end)),
+                h('td', null, payPill ? payPill(w) : (w.status || (w.paid ? 'Paid' : 'Open'))),
+                h('td', null, h('button', {
+                  class: 'btn secondary small',
+                  onclick: () => { payState.sel = w.start; open(); }
+                }, 'Open'))
+              )))
+            )
+          )
+        );
+      } catch (e) {
+        put(
+          box,
+          err(e.message),
+          h('button', { class: 'btn secondary small', onclick: list }, 'Retry')
+        );
+      }
+    }
     async function open() {
       put(box, h('p', { class: 'muted' }, 'Loading…'));
       try {
