@@ -852,14 +852,19 @@
   }
   const areaList = text => String(text || '').toUpperCase().split(/[,;\n]/).map(x => x.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
   function areaTab() {
-    const r = data.restaurant; let areas = [...new Set(areaList(r.deliveryAreas))]; const out = h('div'), chips = h('div', { class: 'chips' }), add = h('input', { class: 'in', placeholder: 'e.g. M1 or M', maxlength: 6, style: 'max-width:160px;margin:0' });
-    function drawChips() { chips.replaceChildren(...(areas.length ? areas.map(a => h('span', { class: 'chip on' }, a, ' ', h('button', { type: 'button', 'aria-label': 'Remove ' + a, class: 'xbtn', onclick: () => { areas = areas.filter(x => x !== a); drawChips(); } }, '×'))) : [h('span', { class: 'muted' }, 'No areas listed: you deliver anywhere.')])); }
-    const addArea = () => { const v = add.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z]{1,2}(\d[A-Z\d]?)?$/.test(v)) { out.replaceChildren(err('Enter a postcode area such as M1, M14 or just M.')); return; } out.replaceChildren(); if (!areas.includes(v)) areas.push(v); add.value = ''; drawChips(); };
+    const r = data.restaurant; let areas = [...new Set(areaList(r.deliveryAreas))]; const out = h('div'), list = h('div'), stats = h('div', { class: 'ar-stats' }), add = h('input', { class: 'in', placeholder: 'e.g. M1 or M', maxlength: 6, 'aria-label': 'Postcode area' });
+    function draw() {
+      list.replaceChildren(...(areas.length ? areas.map(a => h('div', { class: 'ar-row' }, h('b', null, a), h('button', { type: 'button', 'aria-label': 'Remove ' + a, class: 'xbtn', onclick: () => { areas = areas.filter(x => x !== a); draw(); } }, '×'))) : [h('div', { class: 'ar-empty' }, 'No areas listed: you deliver anywhere.')]));
+      stats.replaceChildren(h('div', { class: 'ar-stat' }, h('b', null, areas.length ? String(areas.length) : 'Anywhere'), h('span', null, areas.length ? 'Delivery areas' : 'No limit set')), h('div', { class: 'ar-stat' }, h('b', null, money(r.deliveryFee)), h('span', null, 'Standard delivery fee')), h('div', { class: 'ar-stat' }, h('b', null, money(r.minimum)), h('span', null, 'Minimum order')));
+    }
+    const addArea = () => { const v = add.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z]{1,2}(\d[A-Z\d]?)?$/.test(v)) { out.replaceChildren(err('Enter a postcode area such as M1, M14 or just M.')); return; } out.replaceChildren(); if (!areas.includes(v)) areas.push(v); add.value = ''; draw(); };
     add.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addArea(); } });
-    drawChips();
-    return h('div', { class: 'panel' }, h('h2', null, 'Where do you deliver?'), h('p', { class: 'muted small' }, 'Add the first part of the postcode (for example M1 or SW1A), or just the letters (M) to cover a whole area. Leave the list empty to deliver anywhere.'),
-      chips, h('div', { class: 'actions' }, add, h('button', { type: 'button', class: 'btn secondary small', onclick: addArea }, 'Add area')), out,
-      h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn', onclick: async () => { out.replaceChildren(); try { await savePage({ deliveryAreas: areas.join(', ') }, 'Delivery areas saved')(); } catch (ex) { out.replaceChildren(err(ex.message)); } } }, 'Save areas')));
+    draw();
+    return h('div', { class: 'je-menu-wrap' }, h('div', { class: 'ar-grid' },
+      h('div', { class: 'ar-side' }, h('h3', null, 'Your areas'), h('div', { class: 'ar-add' }, add, h('button', { type: 'button', class: 'btn secondary small', onclick: addArea }, '+ Add')), list),
+      h('div', { class: 'ar-main' }, h('div', { class: 'ar-top' }, h('h3', null, 'Where do you deliver?'), h('button', { class: 'btn je-add-orange', type: 'button', onclick: async () => { out.replaceChildren(); try { await savePage({ deliveryAreas: areas.join(', ') }, 'Delivery areas saved')(); } catch (ex) { out.replaceChildren(err(ex.message)); } } }, 'Save areas')),
+        h('p', { class: 'muted' }, 'Add the first part of the postcode (for example M1 or SW1A), or just the letters (M) to cover a whole area. Leave the list empty to deliver anywhere.'),
+        stats, h('p', { class: 'muted small' }, 'Want a different fee for some areas? Open Areas and charges.'), h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn secondary small', onclick: () => goTab('management', 'areacharges') }, 'Areas and charges')), out)));
   }
   function chargesTab() {
     const r = data.restaurant, f = { deliveryFee: r.deliveryFee, minimum: r.minimum }, out = h('div');
