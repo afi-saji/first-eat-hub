@@ -1234,3 +1234,28 @@ body.partner{background:#fcfbfa}
   position: relative;
   z-index: 1201;
 }
+/* Partner Hub Menu Banner & Header Polish */
+.fe-cat-banner img,
+.menu-sec img[src*="biryani"],
+.content .cat-banner-img {
+  width: 100%;
+  max-width: 760px;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+  margin: 10px 0 16px;
+}
+
+.phtop .actions,
+.phtop > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.content input[placeholder*="Search your menu"] {
+  max-width: 360px;
+  width: 100%;
+}
