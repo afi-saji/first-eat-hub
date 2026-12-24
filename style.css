@@ -244,7 +244,6 @@ footer.foot a{color:#fff}
 @media(max-width:680px){
   .fe-highlights-grid,.menu-sec .fe-sec-grid,.grid,.row2{grid-template-columns:1fr}
 }
-
 /* ===== Partner Hub Layout Fix ===== */
 body.partner{background:#fcfbfa}
 .phtop{
@@ -351,7 +350,6 @@ body.partner{background:#fcfbfa}
   .side button{flex:0 0 auto;min-width:74px}
   .content{padding:16px 14px 96px}
 }
-
 /* ===== Partner Hub Content Polish ===== */
 .content .kpis,
 .content .stats-grid,
@@ -405,7 +403,6 @@ body.partner{background:#fcfbfa}
 .content .useful-links button:hover{
   border-color:var(--brand);
 }
-
 /* Partner Hub Useful links & Tips cards */
 .content .qgrid,
 .content .useful-grid,
@@ -442,7 +439,6 @@ body.partner{background:#fcfbfa}
 .content .link-card:hover{
   border-color:var(--brand);
 }
-
 /* Partner Hub Home Cards & Stats */
 .content .home-top,
 .content .home-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -469,7 +465,6 @@ body.partner{background:#fcfbfa}
 @media(max-width:760px){
   .content .stats,.content .qgrid,.content .link-grid,.content .tips-grid{grid-template-columns:1fr}
 }
-
 /* Partner Hub Home — clean white cards override */
 .content .qgrid,
 .content .tips-grid {
@@ -508,7 +503,6 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr;
   }
 }
-
 /* Partner Hub Home — fallback card layout */
 .content .home-stats,
 .content .stats-row,
@@ -546,13 +540,12 @@ body.partner{background:#fcfbfa}
 @media(max-width:760px){
   .content .home-stats,.content .stats-row,.content .kpi-row{grid-template-columns:1fr}
 }
-
 /* Partner Hub Home — .hlinks cards & clean layout */
 .content.wide {
   max-width: 1200px;
 }
 
-.homefe .hhero {
+.homejt .hhero {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -561,18 +554,18 @@ body.partner{background:#fcfbfa}
   margin-bottom: 16px;
 }
 
-.homefe .hlower > section {
+.homejt .hlower > section {
   margin-top: 20px;
 }
 
-.homefe .hlinks {
+.homejt .hlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 10px;
 }
 
-.homefe button.hlink {
+.homejt button.hlink {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -590,12 +583,12 @@ body.partner{background:#fcfbfa}
   transition: border-color 0.15s, transform 0.15s;
 }
 
-.homefe button.hlink:hover {
+.homejt button.hlink:hover {
   border-color: var(--brand);
   transform: translateY(-1px);
 }
 
-.homefe .hfoot {
+.homejt .hfoot {
   margin-top: 28px;
   padding: 16px 0;
   border-top: 1px solid var(--line);
@@ -605,23 +598,20 @@ body.partner{background:#fcfbfa}
   align-items: center;
   font-size: 0.88rem;
   color: var(--muted);
-}
-
-@media (max-width: 760px) {
-  .homefe .hlinks {
+}@media (max-width: 760px) {
+  .homejt .hlinks {
     grid-template-columns: 1fr;
   }
 }
-
 /* Partner Hub Home — KPIs, Rating card & .hlink text spacing */
-.homefe .hhero {
+.homejt .hhero {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.homefe .hhero [class*="rating"],
-.homefe .hhero button:has(strong) {
+.homejt .hhero [class*="rating"],
+.homejt .hhero button:has(strong) {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -631,33 +621,32 @@ body.partner{background:#fcfbfa}
   text-align: center;
 }
 
-.homefe button.hlink > div {
+.homejt button.hlink > div {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.homefe button.hlink strong,
-.homefe button.hlink b {
+.homejt button.hlink strong,
+.homejt button.hlink b {
   font-size: 0.98rem;
 }
-
 /* First Eat Partner Hub — Tips for your business cards */
-.homefe .htips,
-.homefe .tips-grid,
-.homefe .hlower section:has(h2 + div) > div:not(.hlinks) {
+.homejt .htips,
+.homejt .tips-grid,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 10px;
 }
 
-.homefe .htips > button,
-.homefe .htips > a,
-.homefe .tips-grid > button,
-.homefe .tips-grid > a,
-.homefe .hlower section:has(h2 + div) > div:not(.hlinks) > button,
-.homefe .hlower section:has(h2 + div) > div:not(.hlinks) > a {
+.homejt .htips > button,
+.homejt .htips > a,
+.homejt .tips-grid > button,
+.homejt .tips-grid > a,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > button,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > a {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -674,23 +663,22 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homefe .htips > button:hover,
-.homefe .tips-grid > button:hover,
-.homefe .hlower section:has(h2 + div) > div:not(.hlinks) > button:hover {
+.homejt .htips > button:hover,
+.homejt .tips-grid > button:hover,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > button:hover {
   border-color: var(--brand);
 }
 
 @media (max-width: 760px) {
-  .homefe .htips,
-  .homefe .tips-grid,
-  .homefe .hlower section:has(h2 + div) > div:not(.hlinks) {
+  .homejt .htips,
+  .homejt .tips-grid,
+  .homejt .hlower section:has(h2 + div) > div:not(.hlinks) {
     grid-template-columns: 1fr;
   }
 }
-
 /* First Eat Partner Hub — Today KPIs & Performance pill */
-.homefe .hhero button[class*="perf"],
-.homefe .hhero .perf-btn {
+.homejt .hhero button[class*="perf"],
+.homejt .hhero .perf-btn {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -700,9 +688,9 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homefe .hhero .today-stats,
-.homefe .hhero .kpis,
-.homefe .hhero .stats {
+.homejt .hhero .today-stats,
+.homejt .hhero .kpis,
+.homejt .hhero .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
@@ -710,15 +698,14 @@ body.partner{background:#fcfbfa}
 }
 
 @media (max-width: 760px) {
-  .homefe .hhero .today-stats,
-  .homefe .hhero .kpis,
-  .homefe .hhero .stats {
+  .homejt .hhero .today-stats,
+  .homejt .hhero .kpis,
+  .homejt .hhero .stats {
     grid-template-columns: 1fr;
   }
 }
-
 /* ===== First Eat Partner Hub — Target Layout Match ===== */
-.homefe .hhero {
+.homejt .hhero {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -728,8 +715,8 @@ body.partner{background:#fcfbfa}
 }
 
 /* Top row: Welcome back (left) + Performance score & Taking orders (right) */
-.homefe .hhero-top,
-.homefe .hhead {
+.homejt .hhero-top,
+.homejt .hhead {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -737,17 +724,17 @@ body.partner{background:#fcfbfa}
   flex-wrap: wrap;
 }
 
-.homefe .hhero-controls,
-.homefe .hcontrols {
+.homejt .hhero-controls,
+.homejt .hcontrols {
   display: flex;
   align-items: stretch;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.homefe .hhero button[class*="perf"],
-.homefe .hhero .perf-btn,
-.homefe .hperf {
+.homejt .hhero button[class*="perf"],
+.homejt .hhero .perf-btn,
+.homejt .hperf {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -763,8 +750,8 @@ body.partner{background:#fcfbfa}
 }
 
 /* Today row: 3-column metrics card (left) + Rating card (right) */
-.homefe .htoday-row,
-.homefe .hstats-wrap {
+.homejt .htoday-row,
+.homejt .hstats-wrap {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
   gap: 16px;
@@ -772,10 +759,10 @@ body.partner{background:#fcfbfa}
   margin-top: 18px;
 }
 
-.homefe .today-stats,
-.homefe .kpis,
-.homefe .stats,
-.homefe .hkpis {
+.homejt .today-stats,
+.homejt .kpis,
+.homejt .stats,
+.homejt .hkpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -786,9 +773,9 @@ body.partner{background:#fcfbfa}
   box-shadow: var(--shadow);
 }
 
-.homefe .hhero [class*="rating"],
-.homefe .hhero .rating-card,
-.homefe .hrating {
+.homejt .hhero [class*="rating"],
+.homejt .hhero .rating-card,
+.homejt .hrating {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -801,31 +788,31 @@ body.partner{background:#fcfbfa}
 }
 
 /* Lower grid: Useful links (left) + Tips for your business (right) */
-.homefe .hlower {
+.homejt .hlower {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
   gap: 24px;
   align-items: start;
 }
 
-.homefe .hlinks {
+.homejt .hlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.homefe .htips,
-.homefe .tips-grid {
+.homejt .htips,
+.homejt .tips-grid {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.homefe button.hlink,
-.homefe .htips > button,
-.homefe .htips > a,
-.homefe .tips-grid > button,
-.homefe .tips-grid > a {
+.homejt button.hlink,
+.homejt .htips > button,
+.homejt .htips > a,
+.homejt .tips-grid > button,
+.homejt .tips-grid > a {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -841,31 +828,30 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homefe button.hlink:hover,
-.homefe .htips > button:hover,
-.homefe .tips-grid > button:hover {
+.homejt button.hlink:hover,
+.homejt .htips > button:hover,
+.homejt .tips-grid > button:hover {
   border-color: var(--brand);
 }
 
 @media (max-width: 1024px) {
-  .homefe .htoday-row,
-  .homefe .hstats-wrap,
-  .homefe .hlower {
+  .homejt .htoday-row,
+  .homejt .hstats-wrap,
+  .homejt .hlower {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 760px) {
-  .homefe .today-stats,
-  .homefe .kpis,
-  .homefe .stats,
-  .homefe .hkpis,
-  .homefe .hlinks {
+  .homejt .today-stats,
+  .homejt .kpis,
+  .homejt .stats,
+  .homejt .hkpis,
+  .homejt .hlinks {
     grid-template-columns: 1fr;
   }
 }
-
-.homefe .hhero {
+.homejt .hhero {
   background: #fff;
   border: 1px solid var(--line, #e6e3df);
   border-radius: 16px;
@@ -873,7 +859,7 @@ body.partner{background:#fcfbfa}
   box-shadow: var(--shadow, 0 2px 10px rgba(0, 0, 0, 0.04));
 }
 
-.homefe .hhead {
+.homejt .hhead {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -881,13 +867,13 @@ body.partner{background:#fcfbfa}
   flex-wrap: wrap;
 }
 
-.homefe .hcards {
+.homejt .hcards {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.homefe .hcard {
+.homejt .hcard {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -900,7 +886,7 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homefe .htoday {
+.homejt .htoday {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -908,18 +894,18 @@ body.partner{background:#fcfbfa}
   flex-wrap: wrap;
 }
 
-.homefe .htoday .spacer {
+.homejt .htoday .spacer {
   flex: 1;
 }
 
-.homefe .hgrid {
+.homejt .hgrid {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
   gap: 16px;
   margin-top: 12px;
 }
 
-.homefe .hstats {
+.homejt .hstats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -929,7 +915,7 @@ body.partner{background:#fcfbfa}
   padding: 20px;
 }
 
-.homefe .hrating {
+.homejt .hrating {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -941,7 +927,7 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homefe .hlower {
+.homejt .hlower {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
   gap: 24px;
@@ -949,15 +935,15 @@ body.partner{background:#fcfbfa}
   align-items: start;
 }
 
-.homefe .hlinks {
+.homejt .hlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.homefe .hlink,
-.homefe .htip,
-.homefe .hhelp {
+.homejt .hlink,
+.homejt .htip,
+.homejt .hhelp {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -970,30 +956,29 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homefe .htips {
+.homejt .htips {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.homefe .hhelp {
+.homejt .hhelp {
   margin-top: 12px;
 }
 
 @media (max-width: 1024px) {
-  .homefe .hgrid,
-  .homefe .hlower {
+  .homejt .hgrid,
+  .homejt .hlower {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 720px) {
-  .homefe .hstats,
-  .homefe .hlinks {
+  .homejt .hstats,
+  .homejt .hlinks {
     grid-template-columns: 1fr;
   }
 }
-
 /* First Eat Partner Hub - Management layout alignment */
 .fe-mgmt-wrap {
   max-width: 1160px;
