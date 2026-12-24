@@ -244,6 +244,7 @@ footer.foot a{color:#fff}
 @media(max-width:680px){
   .fe-highlights-grid,.menu-sec .fe-sec-grid,.grid,.row2{grid-template-columns:1fr}
 }
+
 /* ===== Partner Hub Layout Fix ===== */
 body.partner{background:#fcfbfa}
 .phtop{
@@ -350,6 +351,7 @@ body.partner{background:#fcfbfa}
   .side button{flex:0 0 auto;min-width:74px}
   .content{padding:16px 14px 96px}
 }
+
 /* ===== Partner Hub Content Polish ===== */
 .content .kpis,
 .content .stats-grid,
@@ -403,6 +405,7 @@ body.partner{background:#fcfbfa}
 .content .useful-links button:hover{
   border-color:var(--brand);
 }
+
 /* Partner Hub Useful links & Tips cards */
 .content .qgrid,
 .content .useful-grid,
@@ -439,6 +442,7 @@ body.partner{background:#fcfbfa}
 .content .link-card:hover{
   border-color:var(--brand);
 }
+
 /* Partner Hub Home Cards & Stats */
 .content .home-top,
 .content .home-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -465,6 +469,7 @@ body.partner{background:#fcfbfa}
 @media(max-width:760px){
   .content .stats,.content .qgrid,.content .link-grid,.content .tips-grid{grid-template-columns:1fr}
 }
+
 /* Partner Hub Home — clean white cards override */
 .content .qgrid,
 .content .tips-grid {
@@ -503,6 +508,7 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr;
   }
 }
+
 /* Partner Hub Home — fallback card layout */
 .content .home-stats,
 .content .stats-row,
@@ -540,12 +546,13 @@ body.partner{background:#fcfbfa}
 @media(max-width:760px){
   .content .home-stats,.content .stats-row,.content .kpi-row{grid-template-columns:1fr}
 }
+
 /* Partner Hub Home — .hlinks cards & clean layout */
 .content.wide {
   max-width: 1200px;
 }
 
-.homejt .hhero {
+.homefe .hhero {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -554,18 +561,18 @@ body.partner{background:#fcfbfa}
   margin-bottom: 16px;
 }
 
-.homejt .hlower > section {
+.homefe .hlower > section {
   margin-top: 20px;
 }
 
-.homejt .hlinks {
+.homefe .hlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 10px;
 }
 
-.homejt button.hlink {
+.homefe button.hlink {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -583,12 +590,12 @@ body.partner{background:#fcfbfa}
   transition: border-color 0.15s, transform 0.15s;
 }
 
-.homejt button.hlink:hover {
+.homefe button.hlink:hover {
   border-color: var(--brand);
   transform: translateY(-1px);
 }
 
-.homejt .hfoot {
+.homefe .hfoot {
   margin-top: 28px;
   padding: 16px 0;
   border-top: 1px solid var(--line);
@@ -601,19 +608,20 @@ body.partner{background:#fcfbfa}
 }
 
 @media (max-width: 760px) {
-  .homejt .hlinks {
+  .homefe .hlinks {
     grid-template-columns: 1fr;
   }
 }
+
 /* Partner Hub Home — KPIs, Rating card & .hlink text spacing */
-.homejt .hhero {
+.homefe .hhero {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.homejt .hhero [class*="rating"],
-.homejt .hhero button:has(strong) {
+.homefe .hhero [class*="rating"],
+.homefe .hhero button:has(strong) {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -623,32 +631,33 @@ body.partner{background:#fcfbfa}
   text-align: center;
 }
 
-.homejt button.hlink > div {
+.homefe button.hlink > div {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.homejt button.hlink strong,
-.homejt button.hlink b {
+.homefe button.hlink strong,
+.homefe button.hlink b {
   font-size: 0.98rem;
 }
+
 /* First Eat Partner Hub — Tips for your business cards */
-.homejt .htips,
-.homejt .tips-grid,
-.homejt .hlower section:has(h2 + div) > div:not(.hlinks) {
+.homefe .htips,
+.homefe .tips-grid,
+.homefe .hlower section:has(h2 + div) > div:not(.hlinks) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 10px;
 }
 
-.homejt .htips > button,
-.homejt .htips > a,
-.homejt .tips-grid > button,
-.homejt .tips-grid > a,
-.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > button,
-.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > a {
+.homefe .htips > button,
+.homefe .htips > a,
+.homefe .tips-grid > button,
+.homefe .tips-grid > a,
+.homefe .hlower section:has(h2 + div) > div:not(.hlinks) > button,
+.homefe .hlower section:has(h2 + div) > div:not(.hlinks) > a {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -665,22 +674,23 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homejt .htips > button:hover,
-.homejt .tips-grid > button:hover,
-.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > button:hover {
+.homefe .htips > button:hover,
+.homefe .tips-grid > button:hover,
+.homefe .hlower section:has(h2 + div) > div:not(.hlinks) > button:hover {
   border-color: var(--brand);
 }
 
 @media (max-width: 760px) {
-  .homejt .htips,
-  .homejt .tips-grid,
-  .homejt .hlower section:has(h2 + div) > div:not(.hlinks) {
+  .homefe .htips,
+  .homefe .tips-grid,
+  .homefe .hlower section:has(h2 + div) > div:not(.hlinks) {
     grid-template-columns: 1fr;
   }
 }
+
 /* First Eat Partner Hub — Today KPIs & Performance pill */
-.homejt .hhero button[class*="perf"],
-.homejt .hhero .perf-btn {
+.homefe .hhero button[class*="perf"],
+.homefe .hhero .perf-btn {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -690,9 +700,9 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homejt .hhero .today-stats,
-.homejt .hhero .kpis,
-.homejt .hhero .stats {
+.homefe .hhero .today-stats,
+.homefe .hhero .kpis,
+.homefe .hhero .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
@@ -700,14 +710,15 @@ body.partner{background:#fcfbfa}
 }
 
 @media (max-width: 760px) {
-  .homejt .hhero .today-stats,
-  .homejt .hhero .kpis,
-  .homejt .hhero .stats {
+  .homefe .hhero .today-stats,
+  .homefe .hhero .kpis,
+  .homefe .hhero .stats {
     grid-template-columns: 1fr;
   }
 }
+
 /* ===== First Eat Partner Hub — Target Layout Match ===== */
-.homejt .hhero {
+.homefe .hhero {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -717,8 +728,8 @@ body.partner{background:#fcfbfa}
 }
 
 /* Top row: Welcome back (left) + Performance score & Taking orders (right) */
-.homejt .hhero-top,
-.homejt .hhead {
+.homefe .hhero-top,
+.homefe .hhead {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -726,17 +737,17 @@ body.partner{background:#fcfbfa}
   flex-wrap: wrap;
 }
 
-.homejt .hhero-controls,
-.homejt .hcontrols {
+.homefe .hhero-controls,
+.homefe .hcontrols {
   display: flex;
   align-items: stretch;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.homejt .hhero button[class*="perf"],
-.homejt .hhero .perf-btn,
-.homejt .hperf {
+.homefe .hhero button[class*="perf"],
+.homefe .hhero .perf-btn,
+.homefe .hperf {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -752,8 +763,8 @@ body.partner{background:#fcfbfa}
 }
 
 /* Today row: 3-column metrics card (left) + Rating card (right) */
-.homejt .htoday-row,
-.homejt .hstats-wrap {
+.homefe .htoday-row,
+.homefe .hstats-wrap {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
   gap: 16px;
@@ -761,10 +772,10 @@ body.partner{background:#fcfbfa}
   margin-top: 18px;
 }
 
-.homejt .today-stats,
-.homejt .kpis,
-.homejt .stats,
-.homejt .hkpis {
+.homefe .today-stats,
+.homefe .kpis,
+.homefe .stats,
+.homefe .hkpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -775,9 +786,9 @@ body.partner{background:#fcfbfa}
   box-shadow: var(--shadow);
 }
 
-.homejt .hhero [class*="rating"],
-.homejt .hhero .rating-card,
-.homejt .hrating {
+.homefe .hhero [class*="rating"],
+.homefe .hhero .rating-card,
+.homefe .hrating {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -790,31 +801,31 @@ body.partner{background:#fcfbfa}
 }
 
 /* Lower grid: Useful links (left) + Tips for your business (right) */
-.homejt .hlower {
+.homefe .hlower {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
   gap: 24px;
   align-items: start;
 }
 
-.homejt .hlinks {
+.homefe .hlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.homejt .htips,
-.homejt .tips-grid {
+.homefe .htips,
+.homefe .tips-grid {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.homejt button.hlink,
-.homejt .htips > button,
-.homejt .htips > a,
-.homejt .tips-grid > button,
-.homejt .tips-grid > a {
+.homefe button.hlink,
+.homefe .htips > button,
+.homefe .htips > a,
+.homefe .tips-grid > button,
+.homefe .tips-grid > a {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -830,30 +841,31 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homejt button.hlink:hover,
-.homejt .htips > button:hover,
-.homejt .tips-grid > button:hover {
+.homefe button.hlink:hover,
+.homefe .htips > button:hover,
+.homefe .tips-grid > button:hover {
   border-color: var(--brand);
 }
 
 @media (max-width: 1024px) {
-  .homejt .htoday-row,
-  .homejt .hstats-wrap,
-  .homejt .hlower {
+  .homefe .htoday-row,
+  .homefe .hstats-wrap,
+  .homefe .hlower {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 760px) {
-  .homejt .today-stats,
-  .homejt .kpis,
-  .homejt .stats,
-  .homejt .hkpis,
-  .homejt .hlinks {
+  .homefe .today-stats,
+  .homefe .kpis,
+  .homefe .stats,
+  .homefe .hkpis,
+  .homefe .hlinks {
     grid-template-columns: 1fr;
   }
 }
-.homejt .hhero {
+
+.homefe .hhero {
   background: #fff;
   border: 1px solid var(--line, #e6e3df);
   border-radius: 16px;
@@ -861,7 +873,7 @@ body.partner{background:#fcfbfa}
   box-shadow: var(--shadow, 0 2px 10px rgba(0, 0, 0, 0.04));
 }
 
-.homejt .hhead {
+.homefe .hhead {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -869,13 +881,13 @@ body.partner{background:#fcfbfa}
   flex-wrap: wrap;
 }
 
-.homejt .hcards {
+.homefe .hcards {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.homejt .hcard {
+.homefe .hcard {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -888,7 +900,7 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homejt .htoday {
+.homefe .htoday {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -896,18 +908,18 @@ body.partner{background:#fcfbfa}
   flex-wrap: wrap;
 }
 
-.homejt .htoday .spacer {
+.homefe .htoday .spacer {
   flex: 1;
 }
 
-.homejt .hgrid {
+.homefe .hgrid {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
   gap: 16px;
   margin-top: 12px;
 }
 
-.homejt .hstats {
+.homefe .hstats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -917,7 +929,7 @@ body.partner{background:#fcfbfa}
   padding: 20px;
 }
 
-.homejt .hrating {
+.homefe .hrating {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -929,7 +941,7 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homejt .hlower {
+.homefe .hlower {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
   gap: 24px;
@@ -937,15 +949,15 @@ body.partner{background:#fcfbfa}
   align-items: start;
 }
 
-.homejt .hlinks {
+.homefe .hlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.homejt .hlink,
-.homejt .htip,
-.homejt .hhelp {
+.homefe .hlink,
+.homefe .htip,
+.homefe .hhelp {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -958,29 +970,30 @@ body.partner{background:#fcfbfa}
   cursor: pointer;
 }
 
-.homejt .htips {
+.homefe .htips {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.homejt .hhelp {
+.homefe .hhelp {
   margin-top: 12px;
 }
 
 @media (max-width: 1024px) {
-  .homejt .hgrid,
-  .homejt .hlower {
+  .homefe .hgrid,
+  .homefe .hlower {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 720px) {
-  .homejt .hstats,
-  .homejt .hlinks {
+  .homefe .hstats,
+  .homefe .hlinks {
     grid-template-columns: 1fr;
   }
 }
+
 /* First Eat Partner Hub - Management layout alignment */
 .fe-mgmt-wrap {
   max-width: 1160px;
