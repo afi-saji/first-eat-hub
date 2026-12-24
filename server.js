@@ -7,13 +7,32 @@ const { Pool, types } = require('pg');
 
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = Number(process.env.PORT || 8080);
-const PUBLIC_DIR = path.join(__dirname, 'public');
+
+function resolvePublicDir() {
+  const candidates = [
+    path.join(__dirname, 'public'),
+    __dirname,
+    path.join(process.cwd(), 'public'),
+    process.cwd(),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'index.html'))) return dir;
+  }
+  return path.join(__dirname, 'public');
+}
+
+const PUBLIC_DIR = resolvePublicDir();
 const SESSION_TTL = 12 * 60 * 60 * 1000;
 if (!process.env.DATABASE_URL) console.error('WARNING: DATABASE_URL is not set yet. Attach a database to this app; API calls fail until then.');
 
 types.setTypeParser(20, v => Number(v));   // bigint (COUNT etc.)
 types.setTypeParser(1700, v => Number(v)); // numeric (money)
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8 });
+const needsSsl = !!(process.env.DATABASE_URL && !/localhost|127\.0\.0\.1|sslmode=disable/i.test(process.env.DATABASE_URL));
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 8,
+  ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+});
 pool.on('error', e => console.error('Postgres pool error:', e.message));
 const conv = sql => { let i = 0; return sql.replace(/\?/g, () => '$' + (++i)); };
 const q = async (sql, params = [], c = pool) => (await c.query(conv(sql), params)).rows;
@@ -191,10 +210,7 @@ function orderSlots(r) {
   }
   return out;
 }
-/* ---------- fees, statements and payments ----------
-   Customers pay the restaurant directly (cash or card machine). First Eat bills the restaurant its fees for each week
-   (commission, per-order fee, campaigns, adjustments, VAT) and the restaurant pays First Eat by bank transfer.
-   If a statement comes out negative (credits), First Eat pays the restaurant by bank transfer. */
+/* ---------- fees, statements and payments ---------- */
 const SETTING_DEFAULTS = { commission_percent: '12', per_order_fee: '0', vat_percent: '0', payment_terms_days: '7', campaign_price_per_day: '2.5', bank_holder: '', bank_name: '', bank_sort_code: '', bank_account_number: '', bank_iban: '', payment_note: '' };
 async function getSettings() {
   const out = { ...SETTING_DEFAULTS };
@@ -256,9 +272,6 @@ async function getMenu(restaurantId, includeUnavailable = false) {
     .map(x => ({ ...x, price: Number(x.price), collectionPrice: x.collectionPrice == null ? null : Number(x.collectionPrice), available: !!x.available, photo: outPhoto(x.photo), variations: parseJsonList(x.variations), optionGroups: parseJsonList(x.optionGroups) }));
   return rows.sort((a, b) => (catOrder.get(a.category) ?? 999) - (catOrder.get(b.category) ?? 999) || a.position - b.position || a.id - b.id);
 }
-/* ---------- menu publishing ----------
-   The Menu/Items pages edit a DRAFT (the menu_items and menu_categories tables). Customers see the last PUBLISHED snapshot
-   (menu_published). Pressing Publish copies the draft into the snapshot. Item availability (sold out) always applies straight away. */
 async function draftSnapshot(rid) {
   const categories = (await getCategories(rid)).map(c => ({ name: c.name, position: Number(c.position) }));
   const items = (await q('SELECT id,name,description,price,collection_price,category,photo,allergens,position,variations,option_groups,available FROM menu_items WHERE restaurant_id=? ORDER BY id', [rid]))
@@ -268,7 +281,7 @@ async function draftSnapshot(rid) {
 const parseSnap = row => { try { const v = JSON.parse(row.snapshot); return { categories: Array.isArray(v.categories) ? v.categories : [], items: Array.isArray(v.items) ? v.items : [] }; } catch { return { categories: [], items: [] }; } };
 async function getSnapshotRow(rid) {
   let row = await one('SELECT * FROM menu_published WHERE restaurant_id=?', [rid]);
-  if (!row) { // restaurants made before publishing existed: whatever is on the menu now counts as published
+  if (!row) {
     const snap = await draftSnapshot(rid);
     await run('INSERT INTO menu_published(restaurant_id,snapshot,published_at) VALUES(?,?,?) ON CONFLICT (restaurant_id) DO NOTHING', [rid, JSON.stringify(snap), snap.items.length ? now() : null]);
     row = await one('SELECT * FROM menu_published WHERE restaurant_id=?', [rid]);
@@ -333,7 +346,7 @@ function checkBookingSlot(r, date, time) {
   if (!(o < c ? (mins >= o && mins <= c - 30) : mins >= o)) return `Choose a time within opening hours (${h.open}–${h.close}).`;
   return '';
 }
-/* ---------- offers (automatic deals shown on the restaurant card) ---------- */
+/* ---------- offers ---------- */
 const money2 = n => Math.round(n * 100) / 100;
 const readAreaFees = text => { try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 function areaFeeFor(r, postcode) {
@@ -403,7 +416,7 @@ async function api(req, res, pathname, url) {
     res.writeHead(200, { 'Content-Type': img.content_type, 'Content-Length': img.data.length, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }); return res.end(img.data);
   }
 
-  /* ----- partner (restaurant owner) auth ----- */
+  /* ----- partner auth ----- */
   if (method === 'POST' && pathname === '/api/partner/register') {
     if (hit('reg:' + clientIp(req), 60 * 60 * 1000) > 10) return send(res, 429, { error: 'Too many sign-ups from this connection. Try again later.' });
     const b = await readBody(req);
@@ -577,7 +590,7 @@ async function api(req, res, pathname, url) {
     return send(res, 201, { ok: true });
   }
 
-  /* ----- platform admin (First Eat staff) ----- */
+  /* ----- platform admin ----- */
   if (pathname.startsWith('/api/admin/')) {
     const adminCount = async () => (await one('SELECT COUNT(*) AS n FROM admins')).n;
     if (method === 'GET' && pathname === '/api/admin/state') return send(res, 200, { hasAdmin: Number(await adminCount()) > 0, setupAvailable: !!process.env.ADMIN_SETUP_CODE && Number(await adminCount()) === 0 });
@@ -649,13 +662,12 @@ async function api(req, res, pathname, url) {
     return send(res, 404, { error: 'Not found.' });
   }
 
-  /* ----- everything below needs a restaurant owner ----- */
+  /* ----- partner owner routes ----- */
   const session = await getSession(req, 'owner');
   if (!session) return send(res, 401, { error: 'Please sign in to the First Eat Partner Hub.', seen: seenAuth(req) });
   const restaurant = await one('SELECT * FROM restaurants WHERE owner_id=?', [session.user_id]);
   if (!restaurant) return send(res, 404, { error: 'Restaurant profile not found.' });
 
-  /* ----- fees, statements and campaigns (restaurant side) ----- */
   if (pathname === '/api/payments' && method === 'GET') {
     const st = await getSettings(), weeks = await Promise.all(recentWeeks(12).map(async w => summaryOf(await statementFor(restaurant, w, st))));
     return send(res, 200, { weeks, rates: { commission: effectiveRate(restaurant, st), perOrderFee: Number(st.per_order_fee) || 0, vat: Number(st.vat_percent) || 0, termsDays: Number(st.payment_terms_days) || 0, campaignPerDay: Number(st.campaign_price_per_day) || 0 }, bank: publicBank(st) });
@@ -769,11 +781,6 @@ async function api(req, res, pathname, url) {
     if (bagFee !== undefined) await run('UPDATE restaurants SET bag_fee=? WHERE id=?', [bagFee, restaurant.id]);
     if (bagFeeFor !== undefined) await run('UPDATE restaurants SET bag_fee_for=? WHERE id=?', [bagFeeFor, restaurant.id]);
     if (areaFees !== undefined) await run('UPDATE restaurants SET area_fees=? WHERE id=?', [JSON.stringify(areaFees), restaurant.id]);
-    return send(res, 200, { ok: true });
-  }
-  if (method === 'PUT' && pathname === '/api/menu/categories/reorder') {
-    const b = await readBody(req); if (!Array.isArray(b.ids) || b.ids.length > 200) return send(res, 400, { error: 'Send the list of categories in the new order.' });
-    await tx(async c => { for (let i = 0; i < b.ids.length; i++) await run('UPDATE menu_categories SET position=? WHERE id=? AND restaurant_id=?', [i, Number(b.ids[i]) || 0, restaurant.id], c); });
     return send(res, 200, { ok: true });
   }
   if (method === 'POST' && pathname === '/api/menu/categories') {
@@ -1007,7 +1014,6 @@ async function api(req, res, pathname, url) {
     return send(res, 200, { ok: true });
   }
   if (method === 'POST' && pathname === '/api/partner/logout-all') { await run("DELETE FROM sessions WHERE kind='owner' AND user_id=?", [session.user_id]); return send(res, 200, { ok: true }); }
-  /* ----- First Eat Shop (supplies for restaurants) ----- */
   if (method === 'GET' && pathname === '/api/shop/products') {
     const rows = await q('SELECT * FROM shop_products WHERE active=1 ORDER BY position, id');
     return send(res, 200, { products: rows.map(p => ({ id: p.id, name: p.name, description: p.description, category: p.category, unit: p.unit, price: Number(p.price), minQty: p.min_qty, sample: !!p.is_sample })) });
@@ -1062,12 +1068,14 @@ async function api(req, res, pathname, url) {
   return send(res, 404, { error: 'API endpoint not found.' });
 }
 
-/* ---------- static files (only /public is ever served from disk) ---------- */
+/* ---------- static files ---------- */
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const inlineHashes = [];
 for (const f of ['index.html', 'partner.html', 'admin.html']) {
-  const html = fs.readFileSync(path.join(PUBLIC_DIR, f), 'utf8');
-  for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) inlineHashes.push("'sha256-" + crypto.createHash('sha256').update(m[1]).digest('base64') + "'");
+  try {
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, f), 'utf8');
+    for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) inlineHashes.push("'sha256-" + crypto.createHash('sha256').update(m[1]).digest('base64') + "'");
+  } catch {}
 }
 const CSP = `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' ${inlineHashes.join(' ')}; connect-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'self'`;
 function serveFile(req, res, target, cache) {
@@ -1075,11 +1083,12 @@ function serveFile(req, res, target, cache) {
   res.writeHead(200, { 'Content-Type': mime[path.extname(target).toLowerCase()] || 'application/octet-stream', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
   if (req.method === 'HEAD') return res.end(); res.end(file);
 }
-// Create / update the tables automatically on first start (schema.sql is safe to run repeatedly).
 let schemaReady = null;
 function ensureSchema() {
   if (!schemaReady) {
-    schemaReady = pool.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'))
+    const schemaPath = path.join(__dirname, 'schema.sql');
+    if (!fs.existsSync(schemaPath)) return Promise.resolve();
+    schemaReady = pool.query(fs.readFileSync(schemaPath, 'utf8'))
       .catch(e => { console.error('Schema setup failed:', e.message); schemaReady = null; throw e; });
   }
   return schemaReady;
@@ -1100,6 +1109,20 @@ const server = http.createServer(async (req, res) => {
     return serveFile(req, res, target, target.endsWith('.html') ? 'no-cache' : 'public, max-age=300');
   } catch (error) { console.error(error); if (!res.headersSent) send(res, error.status || 500, { error: error.status ? error.message : 'Server error. Please try again.' }); else res.destroy(); }
 });
-server.listen(PORT, HOST, () => console.log(`First Eat is running at http://${HOST}:${PORT}`));
-const stop = () => { server.close(() => { pool.end().finally(() => process.exit(0)); }); setTimeout(() => process.exit(0), 5000).unref(); };
-process.on('SIGINT', stop); process.on('SIGTERM', stop);
+if (require.main === module) {
+  server.listen(PORT, HOST, () => console.log(`First Eat is running at http://${HOST}:${PORT}`));
+  const stop = () => { server.close(() => { pool.end().finally(() => process.exit(0)); }); setTimeout(() => process.exit(0), 5000).unref(); };
+  process.on('SIGINT', stop); process.on('SIGTERM', stop);
+}
+module.exports = async (req, res) => {
+  try {
+    if (process.env.DATABASE_URL) await ensureSchema();
+    const url = new URL(req.url, 'http://localhost');
+    const pathname = decodeURIComponent(url.pathname);
+    return await api(req, res, pathname, url);
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) send(res, error.status || 500, { error: error.status ? error.message : 'Server error. Please try again.' });
+  }
+};
+   
