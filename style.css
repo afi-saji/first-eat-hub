@@ -706,3 +706,150 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr;
   }
 }
+/* ===== First Eat Partner Hub — Target Layout Match ===== */
+.homejt .hhero {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+
+/* Top row: Welcome back (left) + Performance score & Taking orders (right) */
+.homejt .hhero-top,
+.homejt .hhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.homejt .hhero-controls,
+.homejt .hcontrols {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.homejt .hhero button[class*="perf"],
+.homejt .hhero .perf-btn,
+.homejt .hperf {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 190px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 18px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Today row: 3-column metrics card (left) + Rating card (right) */
+.homejt .htoday-row,
+.homejt .hstats-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-top: 18px;
+}
+
+.homejt .today-stats,
+.homejt .kpis,
+.homejt .stats,
+.homejt .hkpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+}
+
+.homejt .hhero [class*="rating"],
+.homejt .hhero .rating-card,
+.homejt .hrating {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+/* Lower grid: Useful links (left) + Tips for your business (right) */
+.homejt .hlower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.homejt .hlinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.homejt .htips,
+.homejt .tips-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.homejt button.hlink,
+.homejt .htips > button,
+.homejt .htips > a,
+.homejt .tips-grid > button,
+.homejt .tips-grid > a {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.homejt button.hlink:hover,
+.homejt .htips > button:hover,
+.homejt .tips-grid > button:hover {
+  border-color: var(--brand);
+}
+
+@media (max-width: 1024px) {
+  .homejt .htoday-row,
+  .homejt .hstats-wrap,
+  .homejt .hlower {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .homejt .today-stats,
+  .homejt .kpis,
+  .homejt .stats,
+  .homejt .hkpis,
+  .homejt .hlinks {
+    grid-template-columns: 1fr;
+  }
+}
