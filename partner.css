@@ -410,3 +410,26 @@ button.hcard{cursor:pointer}div.hcard{cursor:default}
 .jpop button{background:none;border:0;text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer}.jpop button:hover{background:var(--bg)}.jpop button.danger{color:var(--bad)}
 .jempty{padding:18px;text-align:center;background:#fff;border:1px dashed #d9d4cd;border-radius:12px}
 @media(max-width:860px){.je-menu-grid{grid-template-columns:1fr}.je-cat-side{position:static;max-height:none}.jmi{flex-wrap:wrap}.jmi-side{margin-left:auto}}
+
+/* Your menu page, laid out like the Just Eat menu page */
+.jtitle{margin:4px 0 14px;font-size:1.9rem;font-weight:800;color:#33302b}
+.jnotice{background:#f6f3ee;border-radius:16px;padding:20px 24px}
+.jnotice-row{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.jnotice h3{margin:0 0 4px;font-size:1.25rem}.jnotice p{margin:0;color:#4a463f}
+.jpublish{display:inline-flex;align-items:center;gap:8px;background:#2b2926;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-weight:700;cursor:pointer}
+.jpublish:hover{background:#000}.jpublish:disabled{background:#cfc9c0;cursor:not-allowed}
+.jnotice .jstatus{margin-top:12px;background:transparent;border:0;padding:0;font-size:.92rem}.jnotice .jstatus.warn{color:#8a5a00}.jnotice .jstatus.ok{color:#1b5e38}
+.jnotice .je-about-toggle{margin-top:10px;font-weight:600;border-top:1px solid #e6e0d6;padding-top:12px}
+.jaddwrap{position:relative;display:inline-block}.jaddwrap .jpop{left:0;right:auto}
+.jpop.left{left:0;right:auto}
+.jreorder{background:none;border:0;padding:6px 8px;border-radius:8px;cursor:pointer;font-weight:600;color:#33302b}.jreorder:hover{background:#f6f3ee}.jreorder.on{background:#222;color:#fff}
+.jcathead{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.jcircle{width:38px;height:38px;border-radius:50%;border:0;background:#efebe5;color:#33302b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.jcircle:hover{background:#e4ded5}
+.jrow2{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.jpanelbox{background:#fff;border:1px solid #e6e3df;border-radius:14px;padding:18px 20px}
+.jgcard{border:1px solid #ece8e2;border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.jgtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.jchecks{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.jcheck{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}.jcheck input{width:18px;height:18px;accent-color:var(--brand)}
+.je-cat-head{align-items:center}
+.je-menu-tabs{margin-top:16px}
