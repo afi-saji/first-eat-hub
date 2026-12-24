@@ -981,3 +981,148 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr;
   }
 }
+/* First Eat Partner Hub - Management layout alignment */
+.fe-mgmt-wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1f2428;
+}
+
+.fe-breadcrumb {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 12px;
+}
+.fe-breadcrumb a {
+  color: #f36d00;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+/* Top status card (matches Menu changes banner feel) */
+.fe-mgmt-hero {
+  background: #fbf8f5;
+  border: 1px solid #ece6df;
+  border-radius: 12px;
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.fe-mgmt-hero h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+}
+.fe-mgmt-hero p {
+  margin: 0 0 12px;
+  color: #5c636a;
+  font-size: 14px;
+}
+.fe-status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fe-badge-warn {
+  background: #fff3e0;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.fe-btn-outline {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  color: #1f2428;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fe-btn-outline:hover {
+  border-color: #f36d00;
+  color: #f36d00;
+}
+
+/* Cards grid (fixes raw stacked buttons) */
+.fe-mgmt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+}
+.fe-mgmt-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px 18px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.fe-mgmt-card:hover {
+  border-color: #f36d00;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
+.fe-mgmt-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-mgmt-desc {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 0;
+  line-height: 1.4;
+}
+.fe-pill-new {
+  background: #fff0e5;
+  color: #f36d00;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.fe-mgmt-open {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f36d00;
+  white-space: nowrap;
+}
+
+/* Footer cleanup */
+.fe-mgmt-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+  color: #6b7280;
+}
+.fe-mgmt-footer a {
+  color: #4b5563;
+  text-decoration: none;
+}
+.fe-mgmt-footer a:hover {
+  color: #f36d00;
+  text-decoration: underline;
+}
