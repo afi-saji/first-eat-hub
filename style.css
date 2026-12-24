@@ -540,3 +540,68 @@ body.partner{background:#fcfbfa}
 @media(max-width:760px){
   .content .home-stats,.content .stats-row,.content .kpi-row{grid-template-columns:1fr}
 }
+/* Partner Hub Home — .hlinks cards & clean layout */
+.content.wide {
+  max-width: 1200px;
+}
+
+.homejt .hhero {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+
+.homejt .hlower > section {
+  margin-top: 20px;
+}
+
+.homejt .hlinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.homejt button.hlink {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.homejt button.hlink:hover {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.homejt .hfoot {
+  margin-top: 28px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .homejt .hlinks {
+    grid-template-columns: 1fr;
+  }
+}
