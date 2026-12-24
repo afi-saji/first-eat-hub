@@ -1124,3 +1124,96 @@ body.partner{background:#fcfbfa}
   color: #f36d00;
   text-decoration: underline;
 }
+/* ===== Management Page Grid & Card Fix ===== */
+.content .fe-mgmt-wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+
+.content .fe-mgmt-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+  gap: 14px !important;
+  margin-top: 14px;
+}
+
+.content .fe-mgmt-card {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  width: 100% !important;
+  background: #fff !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  padding: 16px 18px !important;
+  text-decoration: none !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.content .fe-mgmt-card:hover {
+  border-color: var(--brand) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+  transform: translateY(-1px);
+}
+
+.content .fe-mgmt-card > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.content .fe-mgmt-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.content .fe-mgmt-desc {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.content .fe-mgmt-open {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-dark);
+  white-space: nowrap;
+  flex: none;
+}
+
+.content .fe-mgmt-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.content .fe-mgmt-footer a {
+  color: #4b5563;
+  text-decoration: none;
+}
+
+.content .fe-mgmt-footer a:hover {
+  color: var(--brand-dark);
+  text-decoration: underline;
+}
+
+@media (max-width: 680px) {
+  .content .fe-mgmt-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
