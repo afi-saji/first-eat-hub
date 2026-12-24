@@ -465,3 +465,41 @@ body.partner{background:#fcfbfa}
 @media(max-width:760px){
   .content .stats,.content .qgrid,.content .link-grid,.content .tips-grid{grid-template-columns:1fr}
 }
+/* Partner Hub Home — clean white cards override */
+.content .qgrid,
+.content .tips-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0 20px;
+}
+
+.content .qgrid > button,
+.content .qgrid > a,
+.content .tips-grid > button,
+.content .tips-grid > a {
+  background: #fff !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--ink) !important;
+  text-align: left !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  text-decoration: none !important;
+}
+
+.content .qgrid > button:hover,
+.content .tips-grid > button:hover {
+  border-color: var(--brand) !important;
+}
+
+@media (max-width: 760px) {
+  .content .qgrid,
+  .content .tips-grid {
+    grid-template-columns: 1fr;
+  }
+}
