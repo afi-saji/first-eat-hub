@@ -633,3 +633,48 @@ body.partner{background:#fcfbfa}
 .homejt button.hlink b {
   font-size: 0.98rem;
 }
+/* First Eat Partner Hub — Tips for your business cards */
+.homejt .htips,
+.homejt .tips-grid,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.homejt .htips > button,
+.homejt .htips > a,
+.homejt .tips-grid > button,
+.homejt .tips-grid > a,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > button,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.homejt .htips > button:hover,
+.homejt .tips-grid > button:hover,
+.homejt .hlower section:has(h2 + div) > div:not(.hlinks) > button:hover {
+  border-color: var(--brand);
+}
+
+@media (max-width: 760px) {
+  .homejt .htips,
+  .homejt .tips-grid,
+  .homejt .hlower section:has(h2 + div) > div:not(.hlinks) {
+    grid-template-columns: 1fr;
+  }
+}
