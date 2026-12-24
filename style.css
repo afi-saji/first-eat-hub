@@ -605,3 +605,31 @@ body.partner{background:#fcfbfa}
     grid-template-columns: 1fr;
   }
 }
+/* Partner Hub Home — KPIs, Rating card & .hlink text spacing */
+.homejt .hhero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.homejt .hhero [class*="rating"],
+.homejt .hhero button:has(strong) {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 18px;
+  box-shadow: var(--shadow);
+  width: fit-content;
+  text-align: center;
+}
+
+.homejt button.hlink > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.homejt button.hlink strong,
+.homejt button.hlink b {
+  font-size: 0.98rem;
+}
