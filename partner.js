@@ -616,7 +616,7 @@
       } catch (e) { put(box, err(e.message), h('button', { class: 'btn', onclick: list }, 'Back')); }
     }
     if (payState.sel) open(); else list();
-    return box;
+    return box;)
   }
   function feesTab() {
     const box = h('div');
