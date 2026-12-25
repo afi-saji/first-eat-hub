@@ -31,11 +31,27 @@
   const tabs = () => h('div', { class: 'seg', style: 'max-width:360px;margin-bottom:14px' }, [['overview', 'Overview'], ['settings', 'Fees and bank details']].map(([k, t]) => h('button', { class: view.page === k ? 'on' : '', onclick: () => { view.page = k; view.id = null; draw(); } }, t)));
   function draw() { if (view.page === 'settings') return settingsPage(); if (view.page === 'restaurant') return restaurantPage(); if (view.page === 'statement') return statementPage(); return overviewPage(); }
 
+
+  /* One email can own many restaurants: create the account and all its restaurants in one go */
+  function accountsPanel() {
+    const f = { email: '', pw: '', names: '' }, out = h('div');
+    return h('details', { class: 'panel' }, h('summary', { style: 'cursor:pointer;font-weight:800;font-size:1.05rem' }, 'Add restaurants to an email account (groups)'),
+      h('p', { class: 'muted small' }, 'One email can run any number of restaurants. Type the email, then one restaurant per line (optional: "Name | Cuisine"). If the email already has an account, the restaurants are added to it and the password box is ignored.'),
+      h('form', { onsubmit: guard(async e => { e.preventDefault(); out.replaceChildren();
+        const restaurants = f.names.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const [name, cuisine] = x.split('|').map(s => s.trim()); return { name, cuisine: cuisine || '' }; });
+        try { const r = await call('api/admin/accounts', { method: 'POST', body: { email: f.email, password: f.pw, restaurants } }); toast((r.created ? 'Account created. ' : '') + r.added + ' restaurant' + (r.added === 1 ? '' : 's') + ' added to ' + r.email, 'ok'); overviewPage(); } catch (ex) { out.replaceChildren(errBox(ex.message)); } }) },
+        h('label', { class: 'f' }, 'Account email', h('input', { class: 'in', type: 'email', required: true, autocomplete: 'off', oninput: e => { f.email = e.target.value; } })),
+        h('label', { class: 'f' }, 'Password (only for a new account, 10+ characters)', h('input', { class: 'in', type: ['pass', 'word'].join(''), autocomplete: 'new-' + ['pass', 'word'].join(''), oninput: e => { f.pw = e.target.value; } })),
+        h('label', { class: 'f' }, 'Restaurants (one per line)', h('textarea', { class: 'in', rows: 8, required: true, placeholder: 'Spice World | Indian\nPizza Corner | Pizza\nBurger Barn', oninput: e => { f.names = e.target.value; } })),
+        out, h('button', { class: 'btn', style: 'margin-top:12px' }, 'Create / add restaurants')));
+  }
+
   const overviewPage = guard(async () => {
     const d = await call('api/admin/overview' + (view.week ? '?week=' + view.week : '')); view.week = d.week;
     const sel = h('select', { class: 'in', style: 'max-width:240px', onchange: e => { view.week = e.target.value; overviewPage(); } }, d.weeks.map(w => h('option', { value: w, selected: w === d.week }, 'Week ' + weekLabel(w, endOf(w)))));
     show(h('h1', null, 'Payments overview'), tabs(),
       h('div', { class: 'pgrid' }, [[d.totals.orders, 'Completed orders'], [money(d.totals.sales), 'Customer sales'], [money(d.totals.toCollect), 'Fees to collect'], [money(d.totals.toPay), 'Credits to pay out']].map(([v, l]) => h('div', { class: 'stat' }, h('b', null, v), h('span', null, l)))),
+      accountsPanel(),
       h('div', { class: 'panel' }, h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Restaurants'), h('div', { class: 'spacer' }), sel),
         h('p', { class: 'muted small' }, 'Customers pay the restaurants directly. Each week the restaurant owes First Eat its fees (commission, per-order fee, campaigns, VAT) and pays by bank transfer using the reference shown.'),
         d.rows.length ? h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Restaurant', 'Orders', 'Customer sales', 'Commission', 'Amount', 'Status', ''].map(x => h('th', null, x)))),
@@ -60,10 +76,13 @@
 
   const restaurantPage = guard(async () => {
     const d = await call('api/admin/restaurants/' + view.id), r = d.restaurant, f = { rate: r.commissionPercent == null ? '' : String(r.commissionPercent), kind: 'adjustment', description: '', amount: '' }, out = h('div');
+    f.owner = ''; const moveInp = h('input', { class: 'in', type: 'email', placeholder: 'other-account@email.com', style: 'max-width:320px', oninput: e => { f.owner = e.target.value; } });
     const rateInp = h('input', { class: 'in', type: 'number', step: '0.01', min: '0', max: '100', placeholder: 'Default ' + r.defaultRate + '%', value: f.rate, style: 'max-width:200px', oninput: e => { f.rate = e.target.value; } });
     show(h('a', { href: '#', class: 'small', onclick: e => { e.preventDefault(); view.page = 'overview'; draw(); } }, '← All restaurants'), h('h1', { style: 'margin:6px 0' }, r.name), h('p', { class: 'muted' }, [r.email, r.phone, r.address].filter(Boolean).join(' · ')),
       h('div', { class: 'panel' }, h('h2', null, 'Commission'), h('p', { class: 'muted small' }, 'Leave empty to use the default (' + r.defaultRate + '%).'), h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, rateInp, h('span', { style: 'align-self:center' }, '%'),
         h('button', { class: 'btn small', onclick: guard(async () => { await call('api/admin/restaurants/' + r.id, { method: 'PUT', body: { commissionPercent: f.rate } }); toast('Commission saved', 'ok'); restaurantPage(); }) }, 'Save'))),
+      h('div', { class: 'panel' }, h('h2', null, 'Account (login email)'), h('p', { class: 'muted small' }, 'This restaurant is run from the login ' + r.email + '. Type another partner email to move it to that account (for example to put it in a group).'),
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, moveInp, h('button', { class: 'btn small', onclick: guard(async () => { if (!f.owner.trim()) return toast('Type the account email first', 'err'); await call('api/admin/restaurants/' + r.id, { method: 'PUT', body: { ownerEmail: f.owner } }); toast('Moved to ' + f.owner.trim().toLowerCase(), 'ok'); restaurantPage(); }) }, 'Move restaurant'))),
       h('div', { class: 'panel' }, h('h2', null, 'Restaurant bank details (for credits we pay out)'), d.bank.holder || d.bank.bank || d.bank.sortCode || d.bank.accountLast4 ? h('div', null, h('div', null, 'Account holder: ', h('b', null, d.bank.holder || '–')), h('div', null, 'Bank: ', h('b', null, d.bank.bank || '–')), h('div', null, 'Sort code: ', h('b', null, d.bank.sortCode || '–')), h('div', null, 'Account number: ', h('b', null, d.bank.accountLast4 ? '•••• ' + d.bank.accountLast4 : '–')), h('p', { class: 'muted small' }, 'Only the last 4 digits are stored. Ask the restaurant for the full number when you need to pay it.')) : h('p', { class: 'muted' }, 'The restaurant has not added bank details yet.')),
       h('div', { class: 'panel' }, h('h2', null, 'Weekly statements'), h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Week', 'Orders', 'Customer sales', 'Amount', 'Status', ''].map(x => h('th', null, x)))),
         h('tbody', null, d.weeks.map(w => h('tr', null, h('td', null, weekLabel(w.start, w.end), w.current ? h('span', { class: 'pill warn', style: 'margin-left:6px' }, 'in progress') : null), h('td', null, w.orders), h('td', null, money(w.customerPaid)), h('td', null, dueText(w.due, w.direction)), h('td', null, statusPill(w.status, w.due)),
