@@ -7,32 +7,13 @@ const { Pool, types } = require('pg');
 
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = Number(process.env.PORT || 8080);
-
-function resolvePublicDir() {
-  const candidates = [
-    path.join(__dirname, 'public'),
-    __dirname,
-    path.join(process.cwd(), 'public'),
-    process.cwd(),
-  ];
-  for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, 'index.html'))) return dir;
-  }
-  return path.join(__dirname, 'public');
-}
-
-const PUBLIC_DIR = resolvePublicDir();
+const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_TTL = 12 * 60 * 60 * 1000;
 if (!process.env.DATABASE_URL) console.error('WARNING: DATABASE_URL is not set yet. Attach a database to this app; API calls fail until then.');
 
 types.setTypeParser(20, v => Number(v));   // bigint (COUNT etc.)
 types.setTypeParser(1700, v => Number(v)); // numeric (money)
-const needsSsl = !!(process.env.DATABASE_URL && !/localhost|127\.0\.0\.1|sslmode=disable/i.test(process.env.DATABASE_URL));
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 8,
-  ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
-});
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8 });
 pool.on('error', e => console.error('Postgres pool error:', e.message));
 const conv = sql => { let i = 0; return sql.replace(/\?/g, () => '$' + (++i)); };
 const q = async (sql, params = [], c = pool) => (await c.query(conv(sql), params)).rows;
@@ -210,7 +191,10 @@ function orderSlots(r) {
   }
   return out;
 }
-/* ---------- fees, statements and payments ---------- */
+/* ---------- fees, statements and payments ----------
+   Customers pay the restaurant directly (cash or card machine). First Eat bills the restaurant its fees for each week
+   (commission, per-order fee, campaigns, adjustments, VAT) and the restaurant pays First Eat by bank transfer.
+   If a statement comes out negative (credits), First Eat pays the restaurant by bank transfer. */
 const SETTING_DEFAULTS = { commission_percent: '12', per_order_fee: '0', vat_percent: '0', payment_terms_days: '7', campaign_price_per_day: '2.5', bank_holder: '', bank_name: '', bank_sort_code: '', bank_account_number: '', bank_iban: '', payment_note: '' };
 async function getSettings() {
   const out = { ...SETTING_DEFAULTS };
@@ -272,6 +256,9 @@ async function getMenu(restaurantId, includeUnavailable = false) {
     .map(x => ({ ...x, price: Number(x.price), collectionPrice: x.collectionPrice == null ? null : Number(x.collectionPrice), available: !!x.available, photo: outPhoto(x.photo), variations: parseJsonList(x.variations), optionGroups: parseJsonList(x.optionGroups) }));
   return rows.sort((a, b) => (catOrder.get(a.category) ?? 999) - (catOrder.get(b.category) ?? 999) || a.position - b.position || a.id - b.id);
 }
+/* ---------- menu publishing ----------
+   The Menu/Items pages edit a DRAFT (the menu_items and menu_categories tables). Customers see the last PUBLISHED snapshot
+   (menu_published). Pressing Publish copies the draft into the snapshot. Item availability (sold out) always applies straight away. */
 async function draftSnapshot(rid) {
   const categories = (await getCategories(rid)).map(c => ({ name: c.name, position: Number(c.position) }));
   const items = (await q('SELECT id,name,description,price,collection_price,category,photo,allergens,position,variations,option_groups,available FROM menu_items WHERE restaurant_id=? ORDER BY id', [rid]))
@@ -281,7 +268,7 @@ async function draftSnapshot(rid) {
 const parseSnap = row => { try { const v = JSON.parse(row.snapshot); return { categories: Array.isArray(v.categories) ? v.categories : [], items: Array.isArray(v.items) ? v.items : [] }; } catch { return { categories: [], items: [] }; } };
 async function getSnapshotRow(rid) {
   let row = await one('SELECT * FROM menu_published WHERE restaurant_id=?', [rid]);
-  if (!row) {
+  if (!row) { // restaurants made before publishing existed: whatever is on the menu now counts as published
     const snap = await draftSnapshot(rid);
     await run('INSERT INTO menu_published(restaurant_id,snapshot,published_at) VALUES(?,?,?) ON CONFLICT (restaurant_id) DO NOTHING', [rid, JSON.stringify(snap), snap.items.length ? now() : null]);
     row = await one('SELECT * FROM menu_published WHERE restaurant_id=?', [rid]);
@@ -346,7 +333,7 @@ function checkBookingSlot(r, date, time) {
   if (!(o < c ? (mins >= o && mins <= c - 30) : mins >= o)) return `Choose a time within opening hours (${h.open}–${h.close}).`;
   return '';
 }
-/* ---------- offers ---------- */
+/* ---------- offers (automatic deals shown on the restaurant card) ---------- */
 const money2 = n => Math.round(n * 100) / 100;
 const readAreaFees = text => { try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 function areaFeeFor(r, postcode) {
@@ -416,7 +403,7 @@ async function api(req, res, pathname, url) {
     res.writeHead(200, { 'Content-Type': img.content_type, 'Content-Length': img.data.length, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }); return res.end(img.data);
   }
 
-  /* ----- partner auth ----- */
+  /* ----- partner (restaurant owner) auth ----- */
   if (method === 'POST' && pathname === '/api/partner/register') {
     if (hit('reg:' + clientIp(req), 60 * 60 * 1000) > 10) return send(res, 429, { error: 'Too many sign-ups from this connection. Try again later.' });
     const b = await readBody(req);
@@ -590,7 +577,7 @@ async function api(req, res, pathname, url) {
     return send(res, 201, { ok: true });
   }
 
-  /* ----- platform admin ----- */
+  /* ----- platform admin (First Eat staff) ----- */
   if (pathname.startsWith('/api/admin/')) {
     const adminCount = async () => (await one('SELECT COUNT(*) AS n FROM admins')).n;
     if (method === 'GET' && pathname === '/api/admin/state') return send(res, 200, { hasAdmin: Number(await adminCount()) > 0, setupAvailable: !!process.env.ADMIN_SETUP_CODE && Number(await adminCount()) === 0 });
@@ -629,6 +616,25 @@ async function api(req, res, pathname, url) {
       const rows = await Promise.all(rs.map(async r => { const s = await statementFor(r, wk, st); return { id: r.id, name: r.name, email: r.owner_email, rate: s.rate, customRate: r.commission_percent != null, orders: s.orders, customerPaid: s.customerPaid, due: s.due, direction: s.direction, status: s.status, reference: s.reference }; }));
       return send(res, 200, { week: wk, weeks: recentWeeks(12), rows, totals: { orders: rows.reduce((x, r) => x + r.orders, 0), sales: money2(rows.reduce((x, r) => x + r.customerPaid, 0)), toCollect: money2(rows.filter(r => r.due > 0 && r.status !== 'Paid').reduce((x, r) => x + r.due, 0)), toPay: money2(rows.filter(r => r.due < 0 && r.status !== 'Paid').reduce((x, r) => x - r.due, 0)) } });
     }
+    if (method === 'POST' && pathname === '/api/admin/accounts') {
+      const b = await readBody(req), email = String(b.email || '').trim().toLowerCase();
+      const names = (Array.isArray(b.restaurants) ? b.restaurants : []).map(x => ({ name: String(x && x.name || '').trim().slice(0, 100), cuisine: String(x && x.cuisine || '').trim().slice(0, 80) || 'Other' })).filter(x => x.name);
+      if (!validEmail(email)) return send(res, 400, { error: 'Enter a valid email for the account.' });
+      if (!names.length) return send(res, 400, { error: 'Add at least one restaurant name (one per line).' });
+      if (names.length > 500) return send(res, 400, { error: 'Add up to 500 restaurants at a time.' });
+      const exists = await one('SELECT id FROM owners WHERE email=?', [email]);
+      if (!exists && (typeof b.password !== 'string' || b.password.length < 10)) return send(res, 400, { error: 'This email has no account yet. Choose a password with at least 10 characters.' });
+      const salt = crypto.randomBytes(16).toString('hex'), pwHash = exists ? '' : await hashPassword(b.password, salt);
+      const made = await tx(async c => {
+        const ow = exists || await one('INSERT INTO owners(email,salt,password_hash,created_at) VALUES(?,?,?,?) RETURNING id', [email, salt, pwHash, now()], c);
+        for (const x of names) {
+          const r = await one('INSERT INTO restaurants(owner_id,name,cuisine,category,opening_hours,created_at) VALUES(?,?,?,?,?,?) RETURNING id', [ow.id, x.name, x.cuisine, 'Other', parseHours(null), now()], c);
+          await run("INSERT INTO menu_published(restaurant_id,snapshot,published_at) VALUES(?,'{\"categories\":[],\"items\":[]}',NULL)", [r.id], c);
+        }
+        return { created: !exists, added: names.length };
+      });
+      return send(res, 201, { ok: true, ...made, email });
+    }
     const arMatch = pathname.match(/^\/api\/admin\/restaurants\/(\d+)(?:\/(charges|statement\/(\d{4}-\d{2}-\d{2})\/status|statement\/(\d{4}-\d{2}-\d{2})))?$/);
     if (arMatch) {
       const r = await one('SELECT r.*, o.email AS owner_email FROM restaurants r JOIN owners o ON o.id=r.owner_id WHERE r.id=?', [Number(arMatch[1])]);
@@ -639,7 +645,13 @@ async function api(req, res, pathname, url) {
           bank: { holder: biz.bankHolder || '', bank: biz.bankName || '', sortCode: biz.sortCode || '', accountLast4: biz.accountLast4 || '' }, weeks, charges: (await q('SELECT id,kind,description,amount,created_by,created_at FROM charges WHERE restaurant_id=? ORDER BY created_at DESC, id DESC LIMIT 30', [r.id])).map(c => ({ ...c, amount: Number(c.amount) })) });
       }
       if (method === 'PUT' && !arMatch[2]) {
-        const b = await readBody(req), v = b.commissionPercent === '' || b.commissionPercent == null ? null : Number(b.commissionPercent);
+        const b = await readBody(req);
+        if (b.ownerEmail !== undefined) {
+          const em = String(b.ownerEmail || '').trim().toLowerCase(), ow = validEmail(em) ? await one('SELECT id FROM owners WHERE email=?', [em]) : null;
+          if (!ow) return send(res, 404, { error: 'No partner account has this email. Create it first (Add restaurants to an account).' });
+          await run('UPDATE restaurants SET owner_id=? WHERE id=?', [ow.id, r.id]); return send(res, 200, { ok: true });
+        }
+        const v = b.commissionPercent === '' || b.commissionPercent == null ? null : Number(b.commissionPercent);
         if (v != null && (!Number.isFinite(v) || v < 0 || v > 100)) return send(res, 400, { error: 'Commission must be between 0 and 100.' });
         await run('UPDATE restaurants SET commission_percent=? WHERE id=?', [v, r.id]); return send(res, 200, { ok: true });
       }
@@ -662,12 +674,49 @@ async function api(req, res, pathname, url) {
     return send(res, 404, { error: 'Not found.' });
   }
 
-  /* ----- partner owner routes ----- */
+  /* ----- everything below needs a restaurant owner ----- */
   const session = await getSession(req, 'owner');
   if (!session) return send(res, 401, { error: 'Please sign in to the First Eat Partner Hub.', seen: seenAuth(req) });
-  const restaurant = await one('SELECT * FROM restaurants WHERE owner_id=?', [session.user_id]);
+  /* One login can own many restaurants. The session remembers which one is open (sessions.restaurant_id); the first one is the default. */
+  let restaurant = session.restaurant_id ? await one('SELECT * FROM restaurants WHERE id=? AND owner_id=?', [Number(session.restaurant_id), session.user_id]) : null;
+  if (!restaurant) restaurant = await one('SELECT * FROM restaurants WHERE owner_id=? ORDER BY id LIMIT 1', [session.user_id]);
   if (!restaurant) return send(res, 404, { error: 'Restaurant profile not found.' });
 
+  /* ----- my restaurants (group accounts) ----- */
+  if (method === 'GET' && pathname === '/api/partner/restaurants') {
+    const rows = await q(`SELECT r.id, r.name, r.cuisine, r.address, r.is_online,
+      (SELECT COUNT(*) FROM orders o WHERE o.restaurant_id=r.id AND o.status<>'Rejected' AND (o.created_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date) AS orders_today,
+      (SELECT COALESCE(SUM(o.total),0) FROM orders o WHERE o.restaurant_id=r.id AND o.status<>'Rejected' AND (o.created_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date) AS sales_today,
+      (SELECT COUNT(*) FROM orders o WHERE o.restaurant_id=r.id AND o.status='New') AS new_orders,
+      (SELECT ROUND(AVG(v.rating)::numeric,1) FROM reviews v WHERE v.restaurant_id=r.id) AS rating,
+      (SELECT COUNT(*) FROM reviews v WHERE v.restaurant_id=r.id) AS reviews
+      FROM restaurants r WHERE r.owner_id=? ORDER BY lower(r.name), r.id`, [session.user_id]);
+    return send(res, 200, { current: restaurant.id, restaurants: rows.map(r => ({ id: r.id, name: r.name, cuisine: r.cuisine, address: r.address, online: !!r.is_online, ordersToday: Number(r.orders_today), salesToday: Number(r.sales_today), newOrders: Number(r.new_orders), rating: r.rating == null ? null : Number(r.rating), reviews: Number(r.reviews) })) });
+  }
+  if (method === 'GET' && pathname === '/api/partner/alerts') {
+    const rows = await q("SELECT r.id, r.name, COUNT(o.id) AS n FROM restaurants r JOIN orders o ON o.restaurant_id=r.id AND o.status='New' WHERE r.owner_id=? GROUP BY r.id, r.name ORDER BY r.name", [session.user_id]);
+    const count = Number((await one('SELECT COUNT(*) AS n FROM restaurants WHERE owner_id=?', [session.user_id])).n);
+    return send(res, 200, { current: restaurant.id, restaurants: count, newOrders: rows.map(r => ({ id: r.id, name: r.name, count: Number(r.n) })) });
+  }
+  if (method === 'POST' && pathname === '/api/partner/restaurants/switch') {
+    const b = await readBody(req), r = await one('SELECT id FROM restaurants WHERE id=? AND owner_id=?', [Number(b.id) || 0, session.user_id]);
+    if (!r) return send(res, 404, { error: 'That restaurant is not on your account.' });
+    await run('UPDATE sessions SET restaurant_id=? WHERE token_hash=?', [r.id, session.token_hash]);
+    return send(res, 200, { ok: true, current: r.id });
+  }
+  if (method === 'POST' && pathname === '/api/partner/restaurants') {
+    const b = await readBody(req);
+    if (!validText(b.restaurantName, 100)) return send(res, 400, { error: 'Enter the restaurant name.' });
+    const created = await tx(async c => {
+      const r = await one('INSERT INTO restaurants(owner_id,name,cuisine,category,phone,address,opening_hours,created_at) VALUES(?,?,?,?,?,?,?,?) RETURNING id', [session.user_id, b.restaurantName.trim(), validText(b.cuisine, 80) ? b.cuisine.trim() : 'Other', String(b.category || 'Other').trim().slice(0, 60), String(b.phone || '').trim().slice(0, 40), String(b.address || '').trim().slice(0, 240), parseHours(null), now()], c);
+      await run("INSERT INTO menu_published(restaurant_id,snapshot,published_at) VALUES(?,'{\"categories\":[],\"items\":[]}',NULL)", [r.id], c);
+      return r.id;
+    });
+    await run('UPDATE sessions SET restaurant_id=? WHERE token_hash=?', [created, session.token_hash]);
+    return send(res, 201, { ok: true, id: created });
+  }
+
+  /* ----- fees, statements and campaigns (restaurant side) ----- */
   if (pathname === '/api/payments' && method === 'GET') {
     const st = await getSettings(), weeks = await Promise.all(recentWeeks(12).map(async w => summaryOf(await statementFor(restaurant, w, st))));
     return send(res, 200, { weeks, rates: { commission: effectiveRate(restaurant, st), perOrderFee: Number(st.per_order_fee) || 0, vat: Number(st.vat_percent) || 0, termsDays: Number(st.payment_terms_days) || 0, campaignPerDay: Number(st.campaign_price_per_day) || 0 }, bank: publicBank(st) });
@@ -781,6 +830,11 @@ async function api(req, res, pathname, url) {
     if (bagFee !== undefined) await run('UPDATE restaurants SET bag_fee=? WHERE id=?', [bagFee, restaurant.id]);
     if (bagFeeFor !== undefined) await run('UPDATE restaurants SET bag_fee_for=? WHERE id=?', [bagFeeFor, restaurant.id]);
     if (areaFees !== undefined) await run('UPDATE restaurants SET area_fees=? WHERE id=?', [JSON.stringify(areaFees), restaurant.id]);
+    return send(res, 200, { ok: true });
+  }
+  if (method === 'PUT' && pathname === '/api/menu/categories/reorder') {
+    const b = await readBody(req); if (!Array.isArray(b.ids) || b.ids.length > 200) return send(res, 400, { error: 'Send the list of categories in the new order.' });
+    await tx(async c => { for (let i = 0; i < b.ids.length; i++) await run('UPDATE menu_categories SET position=? WHERE id=? AND restaurant_id=?', [i, Number(b.ids[i]) || 0, restaurant.id], c); });
     return send(res, 200, { ok: true });
   }
   if (method === 'POST' && pathname === '/api/menu/categories') {
@@ -1014,6 +1068,7 @@ async function api(req, res, pathname, url) {
     return send(res, 200, { ok: true });
   }
   if (method === 'POST' && pathname === '/api/partner/logout-all') { await run("DELETE FROM sessions WHERE kind='owner' AND user_id=?", [session.user_id]); return send(res, 200, { ok: true }); }
+  /* ----- First Eat Shop (supplies for restaurants) ----- */
   if (method === 'GET' && pathname === '/api/shop/products') {
     const rows = await q('SELECT * FROM shop_products WHERE active=1 ORDER BY position, id');
     return send(res, 200, { products: rows.map(p => ({ id: p.id, name: p.name, description: p.description, category: p.category, unit: p.unit, price: Number(p.price), minQty: p.min_qty, sample: !!p.is_sample })) });
@@ -1068,14 +1123,12 @@ async function api(req, res, pathname, url) {
   return send(res, 404, { error: 'API endpoint not found.' });
 }
 
-/* ---------- static files ---------- */
+/* ---------- static files (only /public is ever served from disk) ---------- */
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const inlineHashes = [];
 for (const f of ['index.html', 'partner.html', 'admin.html']) {
-  try {
-    const html = fs.readFileSync(path.join(PUBLIC_DIR, f), 'utf8');
-    for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) inlineHashes.push("'sha256-" + crypto.createHash('sha256').update(m[1]).digest('base64') + "'");
-  } catch {}
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, f), 'utf8');
+  for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) inlineHashes.push("'sha256-" + crypto.createHash('sha256').update(m[1]).digest('base64') + "'");
 }
 const CSP = `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' ${inlineHashes.join(' ')}; connect-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'self'`;
 function serveFile(req, res, target, cache) {
@@ -1083,12 +1136,11 @@ function serveFile(req, res, target, cache) {
   res.writeHead(200, { 'Content-Type': mime[path.extname(target).toLowerCase()] || 'application/octet-stream', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
   if (req.method === 'HEAD') return res.end(); res.end(file);
 }
+// Create / update the tables automatically on first start (schema.sql is safe to run repeatedly).
 let schemaReady = null;
 function ensureSchema() {
   if (!schemaReady) {
-    const schemaPath = path.join(__dirname, 'schema.sql');
-    if (!fs.existsSync(schemaPath)) return Promise.resolve();
-    schemaReady = pool.query(fs.readFileSync(schemaPath, 'utf8'))
+    schemaReady = pool.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'))
       .catch(e => { console.error('Schema setup failed:', e.message); schemaReady = null; throw e; });
   }
   return schemaReady;
@@ -1109,20 +1161,6 @@ const server = http.createServer(async (req, res) => {
     return serveFile(req, res, target, target.endsWith('.html') ? 'no-cache' : 'public, max-age=300');
   } catch (error) { console.error(error); if (!res.headersSent) send(res, error.status || 500, { error: error.status ? error.message : 'Server error. Please try again.' }); else res.destroy(); }
 });
-if (require.main === module) {
-  server.listen(PORT, HOST, () => console.log(`First Eat is running at http://${HOST}:${PORT}`));
-  const stop = () => { server.close(() => { pool.end().finally(() => process.exit(0)); }); setTimeout(() => process.exit(0), 5000).unref(); };
-  process.on('SIGINT', stop); process.on('SIGTERM', stop);
-}
-module.exports = async (req, res) => {
-  try {
-    if (process.env.DATABASE_URL) await ensureSchema();
-    const url = new URL(req.url, 'http://localhost');
-    const pathname = decodeURIComponent(url.pathname);
-    return await api(req, res, pathname, url);
-  } catch (error) {
-    console.error(error);
-    if (!res.headersSent) send(res, error.status || 500, { error: error.status ? error.message : 'Server error. Please try again.' });
-  }
-};
-   
+server.listen(PORT, HOST, () => console.log(`First Eat is running at http://${HOST}:${PORT}`));
+const stop = () => { server.close(() => { pool.end().finally(() => process.exit(0)); }); setTimeout(() => process.exit(0), 5000).unref(); };
+process.on('SIGINT', stop); process.on('SIGTERM', stop);
