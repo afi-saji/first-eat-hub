@@ -629,6 +629,25 @@ async function api(req, res, pathname, url) {
       const rows = await Promise.all(rs.map(async r => { const s = await statementFor(r, wk, st); return { id: r.id, name: r.name, email: r.owner_email, rate: s.rate, customRate: r.commission_percent != null, orders: s.orders, customerPaid: s.customerPaid, due: s.due, direction: s.direction, status: s.status, reference: s.reference }; }));
       return send(res, 200, { week: wk, weeks: recentWeeks(12), rows, totals: { orders: rows.reduce((x, r) => x + r.orders, 0), sales: money2(rows.reduce((x, r) => x + r.customerPaid, 0)), toCollect: money2(rows.filter(r => r.due > 0 && r.status !== 'Paid').reduce((x, r) => x + r.due, 0)), toPay: money2(rows.filter(r => r.due < 0 && r.status !== 'Paid').reduce((x, r) => x - r.due, 0)) } });
     }
+    if (method === 'POST' && pathname === '/api/admin/accounts') {
+      const b = await readBody(req), email = String(b.email || '').trim().toLowerCase();
+      const names = (Array.isArray(b.restaurants) ? b.restaurants : []).map(x => ({ name: String(x && x.name || '').trim().slice(0, 100), cuisine: String(x && x.cuisine || '').trim().slice(0, 80) || 'Other' })).filter(x => x.name);
+      if (!validEmail(email)) return send(res, 400, { error: 'Enter a valid email for the account.' });
+      if (!names.length) return send(res, 400, { error: 'Add at least one restaurant name (one per line).' });
+      if (names.length > 500) return send(res, 400, { error: 'Add up to 500 restaurants at a time.' });
+      const exists = await one('SELECT id FROM owners WHERE email=?', [email]);
+      if (!exists && (typeof b.password !== 'string' || b.password.length < 10)) return send(res, 400, { error: 'This email has no account yet. Choose a password with at least 10 characters.' });
+      const salt = crypto.randomBytes(16).toString('hex'), pwHash = exists ? '' : await hashPassword(b.password, salt);
+      const made = await tx(async c => {
+        const ow = exists || await one('INSERT INTO owners(email,salt,password_hash,created_at) VALUES(?,?,?,?) RETURNING id', [email, salt, pwHash, now()], c);
+        for (const x of names) {
+          const r = await one('INSERT INTO restaurants(owner_id,name,cuisine,category,opening_hours,created_at) VALUES(?,?,?,?,?,?) RETURNING id', [ow.id, x.name, x.cuisine, 'Other', parseHours(null), now()], c);
+          await run("INSERT INTO menu_published(restaurant_id,snapshot,published_at) VALUES(?,'{\"categories\":[],\"items\":[]}',NULL)", [r.id], c);
+        }
+        return { created: !exists, added: names.length };
+      });
+      return send(res, 201, { ok: true, ...made, email });
+    }
     const arMatch = pathname.match(/^\/api\/admin\/restaurants\/(\d+)(?:\/(charges|statement\/(\d{4}-\d{2}-\d{2})\/status|statement\/(\d{4}-\d{2}-\d{2})))?$/);
     if (arMatch) {
       const r = await one('SELECT r.*, o.email AS owner_email FROM restaurants r JOIN owners o ON o.id=r.owner_id WHERE r.id=?', [Number(arMatch[1])]);
@@ -639,7 +658,13 @@ async function api(req, res, pathname, url) {
           bank: { holder: biz.bankHolder || '', bank: biz.bankName || '', sortCode: biz.sortCode || '', accountLast4: biz.accountLast4 || '' }, weeks, charges: (await q('SELECT id,kind,description,amount,created_by,created_at FROM charges WHERE restaurant_id=? ORDER BY created_at DESC, id DESC LIMIT 30', [r.id])).map(c => ({ ...c, amount: Number(c.amount) })) });
       }
       if (method === 'PUT' && !arMatch[2]) {
-        const b = await readBody(req), v = b.commissionPercent === '' || b.commissionPercent == null ? null : Number(b.commissionPercent);
+        const b = await readBody(req);
+        if (b.ownerEmail !== undefined) {
+          const em = String(b.ownerEmail || '').trim().toLowerCase(), ow = validEmail(em) ? await one('SELECT id FROM owners WHERE email=?', [em]) : null;
+          if (!ow) return send(res, 404, { error: 'No partner account has this email. Create it first (Add restaurants to an account).' });
+          await run('UPDATE restaurants SET owner_id=? WHERE id=?', [ow.id, r.id]); return send(res, 200, { ok: true });
+        }
+        const v = b.commissionPercent === '' || b.commissionPercent == null ? null : Number(b.commissionPercent);
         if (v != null && (!Number.isFinite(v) || v < 0 || v > 100)) return send(res, 400, { error: 'Commission must be between 0 and 100.' });
         await run('UPDATE restaurants SET commission_percent=? WHERE id=?', [v, r.id]); return send(res, 200, { ok: true });
       }
@@ -665,8 +690,44 @@ async function api(req, res, pathname, url) {
   /* ----- partner owner routes ----- */
   const session = await getSession(req, 'owner');
   if (!session) return send(res, 401, { error: 'Please sign in to the First Eat Partner Hub.', seen: seenAuth(req) });
-  const restaurant = await one('SELECT * FROM restaurants WHERE owner_id=?', [session.user_id]);
+  /* One login can own many restaurants. The session remembers which one is open (sessions.restaurant_id); the first one is the default. */
+  let restaurant = session.restaurant_id ? await one('SELECT * FROM restaurants WHERE id=? AND owner_id=?', [Number(session.restaurant_id), session.user_id]) : null;
+  if (!restaurant) restaurant = await one('SELECT * FROM restaurants WHERE owner_id=? ORDER BY id LIMIT 1', [session.user_id]);
   if (!restaurant) return send(res, 404, { error: 'Restaurant profile not found.' });
+
+  /* ----- my restaurants (group accounts) ----- */
+  if (method === 'GET' && pathname === '/api/partner/restaurants') {
+    const rows = await q(`SELECT r.id, r.name, r.cuisine, r.address, r.is_online,
+      (SELECT COUNT(*) FROM orders o WHERE o.restaurant_id=r.id AND o.status<>'Rejected' AND (o.created_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date) AS orders_today,
+      (SELECT COALESCE(SUM(o.total),0) FROM orders o WHERE o.restaurant_id=r.id AND o.status<>'Rejected' AND (o.created_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date) AS sales_today,
+      (SELECT COUNT(*) FROM orders o WHERE o.restaurant_id=r.id AND o.status='New') AS new_orders,
+      (SELECT ROUND(AVG(v.rating)::numeric,1) FROM reviews v WHERE v.restaurant_id=r.id) AS rating,
+      (SELECT COUNT(*) FROM reviews v WHERE v.restaurant_id=r.id) AS reviews
+      FROM restaurants r WHERE r.owner_id=? ORDER BY lower(r.name), r.id`, [session.user_id]);
+    return send(res, 200, { current: restaurant.id, restaurants: rows.map(r => ({ id: r.id, name: r.name, cuisine: r.cuisine, address: r.address, online: !!r.is_online, ordersToday: Number(r.orders_today), salesToday: Number(r.sales_today), newOrders: Number(r.new_orders), rating: r.rating == null ? null : Number(r.rating), reviews: Number(r.reviews) })) });
+  }
+  if (method === 'GET' && pathname === '/api/partner/alerts') {
+    const rows = await q("SELECT r.id, r.name, COUNT(o.id) AS n FROM restaurants r JOIN orders o ON o.restaurant_id=r.id AND o.status='New' WHERE r.owner_id=? GROUP BY r.id, r.name ORDER BY r.name", [session.user_id]);
+    const count = Number((await one('SELECT COUNT(*) AS n FROM restaurants WHERE owner_id=?', [session.user_id])).n);
+    return send(res, 200, { current: restaurant.id, restaurants: count, newOrders: rows.map(r => ({ id: r.id, name: r.name, count: Number(r.n) })) });
+  }
+  if (method === 'POST' && pathname === '/api/partner/restaurants/switch') {
+    const b = await readBody(req), r = await one('SELECT id FROM restaurants WHERE id=? AND owner_id=?', [Number(b.id) || 0, session.user_id]);
+    if (!r) return send(res, 404, { error: 'That restaurant is not on your account.' });
+    await run('UPDATE sessions SET restaurant_id=? WHERE token_hash=?', [r.id, session.token_hash]);
+    return send(res, 200, { ok: true, current: r.id });
+  }
+  if (method === 'POST' && pathname === '/api/partner/restaurants') {
+    const b = await readBody(req);
+    if (!validText(b.restaurantName, 100)) return send(res, 400, { error: 'Enter the restaurant name.' });
+    const created = await tx(async c => {
+      const r = await one('INSERT INTO restaurants(owner_id,name,cuisine,category,phone,address,opening_hours,created_at) VALUES(?,?,?,?,?,?,?,?) RETURNING id', [session.user_id, b.restaurantName.trim(), validText(b.cuisine, 80) ? b.cuisine.trim() : 'Other', String(b.category || 'Other').trim().slice(0, 60), String(b.phone || '').trim().slice(0, 40), String(b.address || '').trim().slice(0, 240), parseHours(null), now()], c);
+      await run("INSERT INTO menu_published(restaurant_id,snapshot,published_at) VALUES(?,'{\"categories\":[],\"items\":[]}',NULL)", [r.id], c);
+      return r.id;
+    });
+    await run('UPDATE sessions SET restaurant_id=? WHERE token_hash=?', [created, session.token_hash]);
+    return send(res, 201, { ok: true, id: created });
+  }
 
   if (pathname === '/api/payments' && method === 'GET') {
     const st = await getSettings(), weeks = await Promise.all(recentWeeks(12).map(async w => summaryOf(await statementFor(restaurant, w, st))));
