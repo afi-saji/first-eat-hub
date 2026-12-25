@@ -473,3 +473,15 @@ body.partner .content.wide{max-width:none;padding-left:0;padding-right:0}
 body.partner .je-menu-wrap{max-width:none}
 body.partner .je-menu-grid,body.partner .ar-grid{grid-template-columns:300px minmax(0,1fr);gap:28px}
 }
+
+
+/* Switch between restaurants (group accounts) */
+.pill-btn.clickable{cursor:pointer}.pill-btn.clickable:hover{background:var(--brand-soft)}
+.who-caret{font-size:.8em;margin-left:2px;color:var(--muted)}
+.restmenu{width:min(360px,calc(100vw - 16px))}
+.restlist{max-height:min(52vh,420px);overflow:auto}
+.restitem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;color:var(--ink)}
+.restitem:hover,.restitem:focus-visible{background:var(--brand-soft)}.restitem.on{background:#fff3ea}
+.restitem .rn{flex:1;min-width:0}.restitem .rn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.restitem .rn small{display:block;color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbadge{background:var(--brand);color:#fff;border-radius:99px;font-size:.72rem;font-weight:800;padding:1px 7px;min-width:20px;text-align:center}.rtick{color:var(--brand-dark);font-weight:800}
+.restfoot{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:6px;padding:10px 4px 2px}
