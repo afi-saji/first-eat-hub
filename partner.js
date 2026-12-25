@@ -36,17 +36,31 @@
   function icon(name, size = 26) { const e = h('span', { class: 'ico', 'aria-hidden': 'true' }); e.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${P}>${ICONS[name]}</svg>`; return e; }
   const setTop = on => [logoutBtn, who, bell, appsBtn].forEach(el => el.classList.toggle('hidden', !on));
   function updateTop() {
-    const n = data.stats.newOrders + data.reservations.filter(x => x.status === 'Pending').length;
-    who.replaceChildren(icon('store', 18), data.restaurant.name);
+    const mine = data.stats.newOrders + data.reservations.filter(x => x.status === 'Pending').length, n = mine + otherNew.reduce((s, x) => s + x.count, 0);
+    who.replaceChildren(icon('store', 18), h('span', { class: 'who-name' }, data.restaurant.name), h('span', { class: 'who-caret', 'aria-hidden': 'true' }, '▾'));
+    who.setAttribute('role', 'button'); who.setAttribute('tabindex', '0'); who.setAttribute('aria-haspopup', 'menu'); who.classList.add('clickable');
     appsBtn.replaceChildren(icon('apps', 20), h('span', { class: 'hide-sm' }, 'More from First Eat'));
     bell.replaceChildren(icon('bell', 22), n ? h('span', { class: 'bell-badge' }, String(n)) : ''); bell.setAttribute('aria-label', n ? `${n} item${n > 1 ? 's' : ''} need attention` : 'No new alerts');
+    const oc = otherNew.reduce((s, x) => s + x.count, 0), caret = who.querySelector('.who-caret'); if (caret) caret.textContent = oc ? ' ▾ (' + oc + ' new elsewhere)' : '▾';
   }
-  bell.addEventListener('click', () => { if (!data) return; goTab(data.stats.newOrders ? 'orders' : 'bookings'); });
+  let otherNew = [], alertsKnown = null, alertsTimer = null;
+  bell.addEventListener('click', () => { if (!data) return; const mine = data.stats.newOrders + data.reservations.filter(x => x.status === 'Pending').length; if (!mine && otherNew.length) { appMode = 'hub'; goTab('restaurants'); return; } goTab(data.stats.newOrders ? 'orders' : 'bookings'); });
+  /* Group accounts: watch new orders at the OTHER restaurants on this login */
+  async function checkAlerts() {
+    if (!data || document.hidden) return;
+    let a; try { a = await api('api/partner/alerts', { token }); } catch { return; }
+    if (a.restaurants < 2) { if (otherNew.length) { otherNew = []; updateTop(); } return; }
+    const others = a.newOrders.filter(x => x.id !== data.restaurant.id), prev = alertsKnown;
+    alertsKnown = Object.fromEntries(others.map(x => [x.id, x.count]));
+    if (prev) { const fresh = others.filter(x => x.count > (prev[x.id] || 0)); if (fresh.length) { toast('🔔 New order at ' + fresh.map(x => x.name).join(', '), 'ok'); try { beep(); } catch {} } }
+    const changed = JSON.stringify(others) !== JSON.stringify(otherNew); otherNew = others; if (changed) updateTop();
+  }
+  function startAlerts() { if (alertsTimer) return; checkAlerts(); alertsTimer = setInterval(checkAlerts, 20000); }
   let token = localStorage.getItem('fe_ptoken') || '', data = null, tab = 'home', timer = null, knownNew = new Set(), firstLoad = true, orderFilter = 'active';
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const err = m => h('div', { class: 'alert err', role: 'alert' }, m);
   const call = (path, opts = {}) => api(path, { token, ...opts }).catch(e => { if (e.status === 401) signOut(true, e.seen); throw e; });
-  function signOut(expired, seen) { appMode = 'hub'; closeAppMenu(); clearInterval(timer); token = ''; localStorage.removeItem('fe_ptoken'); data = null; setTop(false); auth(expired ? 'Your session expired. Please sign in again.' + (seen ? ` (debug: server saw header=${seen.header}, auth=${seen.auth}, query=${seen.query})` : '') : ''); }
+  function signOut(expired, seen) { clearInterval(alertsTimer); alertsTimer = null; alertsKnown = null; otherNew = []; appMode = 'hub'; closeAppMenu(); clearInterval(timer); token = ''; localStorage.removeItem('fe_ptoken'); data = null; setTop(false); auth(expired ? 'Your session expired. Please sign in again.' + (seen ? ` (debug: server saw header=${seen.header}, auth=${seen.auth}, query=${seen.query})` : '') : ''); }
   logoutBtn.addEventListener('click', async () => { try { await api('api/partner/logout', { method: 'POST', token }); } catch {} signOut(); });
 
   /* ---------- sign in / register ---------- */
@@ -76,7 +90,7 @@
       const brandNew = fresh.filter(id => !knownNew.has(id)); fresh.forEach(id => knownNew.add(id));
       if (!firstLoad && brandNew.length) { toast(`🔔 ${brandNew.length} new order${brandNew.length > 1 ? 's' : ''}!`, 'ok'); try { beep(); } catch {} document.title = '(' + fresh.length + ') New order – First Eat Partner Hub'; }
       else if (!fresh.length) document.title = 'First Eat Partner Hub';
-      firstLoad = false;
+      firstLoad = false; startAlerts();
       if (render || (appMode === 'hub' && (tab === 'orders' || tab === 'bookings' || tab === 'courier'))) draw();
       clearInterval(timer); timer = setInterval(() => { if (!document.hidden && appMode === 'hub' && (tab === 'orders' || tab === 'bookings' || (tab === 'courier' && sub === 'dashboard'))) load(false); }, 10000);
     } catch (e) { if (e.status !== 401) app.replaceChildren(err(e.message), h('button', { class: 'btn', onclick: () => load(true) }, 'Try again')); }
@@ -104,6 +118,7 @@
     menu: ['Menu/Items', 'Manage your categories, dishes, photos and prices, then publish them so customers see them.', () => menuTab()],
     reviews: ['Ratings and reviews', 'Track review scores over time to see what is working, what needs fixing, and how to better connect with your customers.', () => reviewsTab()],
     bookings: ['Bookings', 'Confirm or decline table requests from customers.', () => bookingsTab()],
+    restaurants: ['All restaurants', 'Every restaurant on this login: switch between them and compare today.', () => restaurantsTab()],
     'management:availability': ['Item availability', 'Mark dishes as available or sold out in one tap.', () => availabilityTab()],
     'management:history': ['History', 'Search past orders, filter by date and export them.', () => historyTab()],
     'management:refunds': ['Refunds', 'Record refunds you have given to customers.', () => refundsTab()],
@@ -184,8 +199,8 @@
     const crumbs = h('div', { class: 'crumbs noprint' }, h('a', { href: '#', onclick: e => { e.preventDefault(); goTab('home'); } }, 'Home'), h('span', { class: 'sep' }, '›'),
       section && tab !== 'home' && (sub || tab === 'menu') ? [h('a', { href: '#', onclick: e => { e.preventDefault(); goTab(section.key); } }, section.label), h('span', { class: 'sep' }, '›'), route[0]] : (tab === 'home' ? 'Home' : route[0]));
     const pill = r.paused ? h('span', { class: 'pill warn' }, 'Paused until ' + new Date(r.pausedUntil).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : r.online ? (r.openNow ? h('span', { class: 'pill open' }, 'Open for orders') : h('span', { class: 'pill warn' }, 'Online · not taking orders now')) : h('span', { class: 'pill closed' }, 'Offline');
-    const head = h('div', { class: 'pcard head noprint' }, h('div', { style: 'flex:1;min-width:220px' }, h('h1', null, route[0]), h('p', { class: 'muted' }, route[1])), pill,
-      h('button', { class: 'btn small ' + (r.online ? 'secondary' : 'good'), onclick: async () => { try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ online: !r.online }) }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, r.online ? 'Go offline' : 'Go online'), data.menuPublish.dirty ? h('button', { class: 'btn small', type: 'button', onclick: publishMenu }, 'Publish menu') : null);
+    const head = h('div', { class: 'pcard head noprint' }, h('div', { style: 'flex:1;min-width:220px' }, h('h1', null, route[0]), h('p', { class: 'muted' }, route[1])), tab === 'restaurants' ? null : pill,
+      tab === 'restaurants' ? null : h('button', { class: 'btn small ' + (r.online ? 'secondary' : 'good'), onclick: async () => { try { await call('api/restaurant', { method: 'PUT', body: settingsBody({ online: !r.online }) }); await load(true); } catch (e) { toast(e.message, 'err'); } } }, r.online ? 'Go offline' : 'Go online'), tab !== 'restaurants' && data.menuPublish.dirty ? h('button', { class: 'btn small', type: 'button', onclick: publishMenu }, 'Publish menu') : null);
     app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' + (tab === 'home' && !sub ? ' wide' : '') }, ...(tab === 'home' && !sub ? [route[2]()] : tab === 'menu' && !sub ? [crumbs, route[2]()] : [crumbs, head, route[2]()]), siteFooter())));
     window.scrollTo(0, scroll);
   }
@@ -1059,6 +1074,62 @@
     return h('div', null, h('div', { class: 'pcard' }, h('h2', { style: 'margin:0 0 8px' }, 'Keep your account safe'), h('ul', { style: 'margin:0;padding-left:20px;line-height:1.7' }, ['Use a long password (10+ characters) that you do not use anywhere else.', 'Never share your password in chat or by email. If someone leaves your team, change it.', 'Sign out when you use a shared or public computer.', 'First Eat will never ask for your password. Be careful with messages that do.'].map(t => h('li', null, t)))),
       h('div', { class: 'pcard', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' }, h('span', { style: 'flex:1;min-width:200px' }, h('b', null, 'Your account: ' + data.account.email)), h('button', { class: 'btn small', onclick: () => goTab('settings', 'users') }, 'Change password'),
         h('button', { class: 'btn small danger', onclick: async () => { if (!(await FE.confirm('Sign out of every device, including this one?', { ok: 'Sign out everywhere', danger: true }))) return; try { await call('api/partner/logout-all', { method: 'POST' }); } catch {} signOut(); } }, 'Sign out everywhere')));
+  }
+
+
+  /* ---------- many restaurants on one login ---------- */
+  const restUi = { adding: false };
+  let restMenu = null;
+  function closeRestMenu() { if (restMenu) { restMenu.remove(); restMenu = null; who.setAttribute('aria-expanded', 'false'); } }
+  async function switchTo(id) {
+    closeRestMenu();
+    if (data && id === data.restaurant.id) { appMode = 'hub'; goTab('home'); return; }
+    try { await call('api/partner/restaurants/switch', { method: 'POST', body: { id } }); location.reload(); } catch (e) { toast(e.message, 'err'); }
+  }
+  async function openRestMenu() {
+    closeFly(); closeAppMenu(); closeRestMenu();
+    const box = h('div', { class: 'appmenu restmenu', role: 'menu', 'aria-label': 'Your restaurants' }, h('p', { class: 'muted small', style: 'padding:8px 12px;margin:0' }, 'Loading…'));
+    restMenu = box; document.body.append(box); who.setAttribute('aria-expanded', 'true');
+    const rb = who.getBoundingClientRect(); box.style.top = Math.round(rb.bottom + 8) + 'px'; box.style.left = Math.max(8, Math.min(Math.round(rb.left), window.innerWidth - 376)) + 'px';
+    let list; try { list = await call('api/partner/restaurants'); } catch (e) { box.replaceChildren(h('p', { class: 'muted small', style: 'padding:8px 12px;margin:0' }, e.message)); return; }
+    if (restMenu !== box) return;
+    const rows = list.restaurants, listEl = h('div', { class: 'restlist' }), qin = h('input', { class: 'in', type: 'search', placeholder: 'Search your restaurants…', 'aria-label': 'Search your restaurants', style: 'margin:0', oninput: () => drawList() });
+    function drawList() {
+      const t = qin.value.trim().toLowerCase(), shown = rows.filter(r => !t || (r.name + ' ' + r.address + ' ' + r.cuisine).toLowerCase().includes(t));
+      listEl.replaceChildren(...(shown.length ? shown.map(r => h('button', { class: 'restitem' + (r.id === list.current ? ' on' : ''), role: 'menuitem', type: 'button', onclick: () => switchTo(r.id) }, h('span', { class: 'rn' }, h('b', null, r.name), h('small', null, [r.cuisine, r.address].filter(Boolean).join(' · ') || ' ')), r.newOrders ? h('span', { class: 'rbadge', title: 'New orders' }, String(r.newOrders)) : null, r.id === list.current ? h('span', { class: 'rtick' }, '✓') : null)) : [h('p', { class: 'muted small', style: 'padding:8px 12px;margin:0' }, 'No restaurant matches.')]));
+    }
+    drawList();
+    box.replaceChildren(...[rows.length > 6 ? h('div', { style: 'padding:4px 4px 8px' }, qin) : null, listEl, h('div', { class: 'restfoot' }, h('button', { class: 'btn secondary small', type: 'button', onclick: () => { closeRestMenu(); appMode = 'hub'; goTab('restaurants'); } }, 'All restaurants (' + rows.length + ')'), h('button', { class: 'btn small', type: 'button', onclick: () => { closeRestMenu(); restUi.adding = true; appMode = 'hub'; goTab('restaurants'); } }, '+ Add restaurant'))].filter(Boolean));
+    if (rows.length > 6) qin.focus();
+  }
+  who.addEventListener('click', e => { e.stopPropagation(); restMenu ? closeRestMenu() : openRestMenu(); });
+  who.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); restMenu ? closeRestMenu() : openRestMenu(); } });
+  document.addEventListener('click', e => { if (restMenu && !e.target.closest('.restmenu')) closeRestMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRestMenu(); });
+  function restaurantsTab() {
+    const f = { restaurantName: '', cuisine: '', category: 'Other', phone: '', address: '' }, out = h('div'), listBox = h('div', null, h('p', { class: 'muted' }, 'Loading your restaurants…'));
+    const inp = (k, label, attrs = {}) => h('label', { class: 'f' }, label, h('input', { oninput: e => { f[k] = e.target.value; }, ...attrs }));
+    const form = h('form', { class: 'panel' + (restUi.adding ? '' : ' hidden'), onsubmit: async e => {
+      e.preventDefault(); out.replaceChildren();
+      try { await call('api/partner/restaurants', { method: 'POST', body: f }); restUi.adding = false; toast('Restaurant created. Opening it now…', 'ok'); setTimeout(() => location.reload(), 600); } catch (ex) { out.replaceChildren(err(ex.message)); }
+    } }, h('h2', null, 'Add a restaurant'), h('p', { class: 'muted small' }, 'It is added to this login. You can set its menu, hours and fees after you open it.'),
+      h('div', { class: 'row2' }, inp('restaurantName', 'Restaurant name', { required: true, maxlength: 100 }), inp('cuisine', 'Cuisine (e.g. Pizza, Indian)', { maxlength: 80 })),
+      h('div', { class: 'row2' }, inp('phone', 'Phone', { type: 'tel' }), inp('address', 'Address')), out,
+      h('div', { class: 'actions', style: 'margin-top:12px' }, h('button', { class: 'btn' }, 'Create restaurant'), h('button', { type: 'button', class: 'btn secondary', onclick: () => { restUi.adding = false; form.classList.add('hidden'); } }, 'Cancel')));
+    const addBtn = h('button', { class: 'btn je-add-orange', type: 'button', onclick: () => { restUi.adding = true; form.classList.remove('hidden'); form.querySelector('input').focus(); } }, '+ Add restaurant');
+    call('api/partner/restaurants').then(d => {
+      const rows = d.restaurants, tot = k => rows.reduce((s, r) => s + r[k], 0), tbody = h('tbody'), qin = h('input', { class: 'in', type: 'search', placeholder: 'Search restaurants…', 'aria-label': 'Search restaurants', style: 'max-width:320px;margin:0', oninput: () => drawRows() });
+      function drawRows() {
+        const t = qin.value.trim().toLowerCase(), shown = rows.filter(r => !t || (r.name + ' ' + r.address + ' ' + r.cuisine).toLowerCase().includes(t));
+        tbody.replaceChildren(...(shown.length ? shown.map(r => h('tr', null, h('td', null, h('b', null, r.name), h('div', { class: 'muted small' }, [r.cuisine, r.address].filter(Boolean).join(' · '))), h('td', null, h('span', { class: 'pill ' + (r.online ? 'open' : 'closed') }, r.online ? 'Online' : 'Offline')), h('td', null, r.newOrders ? h('b', { style: 'color:var(--brand-dark)' }, String(r.newOrders)) : '0'), h('td', null, String(r.ordersToday)), h('td', null, money(r.salesToday)), h('td', null, r.rating == null ? '–' : r.rating + ' ★ (' + r.reviews + ')'),
+          h('td', null, h('button', { type: 'button', class: r.id === d.current ? 'btn secondary small' : 'btn small', onclick: () => switchTo(r.id) }, r.id === d.current ? 'Open (current)' : 'Open')))) : [h('tr', null, h('td', { colspan: 7, class: 'muted' }, 'No restaurant matches.'))]));
+      }
+      drawRows();
+      listBox.replaceChildren(h('div', { class: 'pgrid' }, [[String(rows.length), 'Restaurants'], [String(tot('newOrders')), 'New orders waiting'], [String(tot('ordersToday')), 'Orders today'], [money(tot('salesToday')), 'Sales today']].map(([v, l]) => h('div', { class: 'stat' }, h('b', null, v), h('span', null, l)))),
+        h('div', { class: 'panel' }, h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px' }, h('h2', { style: 'margin:0' }, 'Your restaurants'), h('div', { class: 'spacer' }), rows.length > 6 ? qin : null, addBtn),
+          h('div', { style: 'overflow:auto' }, h('table', { class: 'ptable' }, h('thead', null, h('tr', null, ['Restaurant', 'Status', 'New orders', 'Orders today', 'Sales today', 'Rating', ''].map(x => h('th', null, x)))), tbody))));
+    }).catch(e => listBox.replaceChildren(err(e.message)));
+    return h('div', null, form, listBox);
   }
 
   /* ---------- more from First Eat: Partner Hub / First Eat Shop / Knowledge Centre ---------- */
