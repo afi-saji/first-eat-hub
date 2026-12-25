@@ -7,7 +7,7 @@ create table if not exists owners (
 );
 create table if not exists restaurants (
   id integer generated always as identity primary key,
-  owner_id integer not null references owners(id) on delete cascade,
+  owner_id integer not null unique references owners(id) on delete cascade,
   name text not null, cuisine text not null, category text not null default 'Other',
   description text not null default '', service text not null default 'Delivery & collection',
   delivery_fee numeric(10,2) not null default 0, minimum_order numeric(10,2) not null default 0,
@@ -177,8 +177,3 @@ create table if not exists menu_published (restaurant_id integer primary key ref
 
 -- Remove duplicate sample products created by earlier set-ups that re-ran this file on every start
 delete from shop_products a using shop_products b where a.is_sample = 1 and b.is_sample = 1 and a.name = b.name and a.id > b.id;
-
--- Many restaurants per login: one email can own any number of restaurants
-alter table restaurants drop constraint if exists restaurants_owner_id_key;
-create index if not exists restaurants_owner_idx on restaurants(owner_id);
-alter table sessions add column if not exists restaurant_id integer;
