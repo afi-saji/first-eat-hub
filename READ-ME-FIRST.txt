@@ -1,0 +1,13 @@
+FIRST EAT ORDERS - the tablet for inside the restaurant   [Vercel]
+
+Put these 5 files in the SAME folder as your index.html / partner.js / server.js:
+  1. tablet.html          (new)
+  2. tablet.js            (new)
+  3. tablet.css           (new)
+  4. tablet.webmanifest   (new)
+  5. server.js            (REPLACE - built from your current live server.js + the tablet code)
+
+Redeploy. Then on the restaurant tablet open:   https://first-eat-hub.vercel.app/tablet
+(if /tablet shows "not found", use /tablet.html and tell me)
+schema.sql is NOT changed this time.
+If anything breaks, put your previous server.js back (a copy is in extras/user-live-server-2026-12-25-after-group.js).

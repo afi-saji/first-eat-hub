@@ -135,9 +135,9 @@ function readBody(req, maxBytes = 1_000_000) {
 }
 
 /* sessions: random bearer tokens, only the SHA-256 is stored */
-async function createSession(kind, userId) {
+async function createSession(kind, userId, ttl = SESSION_TTL) {
   const token = crypto.randomBytes(32).toString('hex');
-  await run('INSERT INTO sessions(token_hash,kind,user_id,expires) VALUES(?,?,?,?)', [sha(token), kind, userId, Date.now() + SESSION_TTL]);
+  await run('INSERT INTO sessions(token_hash,kind,user_id,expires) VALUES(?,?,?,?)', [sha(token), kind, userId, Date.now() + ttl]);
   return token;
 }
 /* The token can arrive three ways, because some gateways rewrite or drop headers: X-Session-Token, Authorization: Bearer, or the ?st= query parameter. */
@@ -440,7 +440,8 @@ async function api(req, res, pathname, url) {
     const ok = owner && typeof b.password === 'string' && safeEqual(await hashPassword(b.password, owner.salt), owner.password_hash);
     if (!ok) { hit(key, 15 * 60 * 1000); return send(res, 401, { error: 'Email or password does not match.' }); }
     buckets.delete(key);
-    return send(res, 200, { ok: true, token: await createSession('owner', owner.id) });
+    /* the in-restaurant order tablet stays signed in for 30 days, so it is never logged out in the middle of service */
+    return send(res, 200, { ok: true, token: await createSession('owner', owner.id, b.tablet === true ? 30 * 24 * 60 * 60 * 1000 : undefined) });
   }
   if (method === 'POST' && pathname === '/api/partner/logout') { await endSession(req); return send(res, 200, { ok: true }); }
 
@@ -710,6 +711,30 @@ async function api(req, res, pathname, url) {
     const rows = await q("SELECT r.id, r.name, COUNT(o.id) AS n FROM restaurants r JOIN orders o ON o.restaurant_id=r.id AND o.status='New' WHERE r.owner_id=? GROUP BY r.id, r.name ORDER BY r.name", [session.user_id]);
     const count = Number((await one('SELECT COUNT(*) AS n FROM restaurants WHERE owner_id=?', [session.user_id])).n);
     return send(res, 200, { current: restaurant.id, restaurants: count, newOrders: rows.map(r => ({ id: r.id, name: r.name, count: Number(r.n) })) });
+  }
+  /* ----- the order tablet inside the restaurant ----- */
+  if (method === 'GET' && pathname === '/api/tablet/orders') {
+    const rows = await q(`${orderSelect} WHERE o.restaurant_id=? AND (o.status IN ('New','Accepted','Preparing','Ready') OR o.created_at > now() - interval '12 hours') ORDER BY o.created_at DESC LIMIT 150`, [restaurant.id]);
+    const day = await one(`SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM orders WHERE restaurant_id=? AND status<>'Rejected' AND (created_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date`, [restaurant.id]);
+    const count = Number((await one('SELECT COUNT(*) AS n FROM restaurants WHERE owner_id=?', [session.user_id])).n);
+    return send(res, 200, { now: now(), restaurants: count, restaurant: { id: restaurant.id, name: restaurant.name, online: !!restaurant.is_online, paused: isPaused(restaurant), pausedUntil: restaurant.paused_until || null, openNow: isOpenNow(restaurant) }, today: { orders: Number(day.n), sales: Number(day.s) }, orders: rows.map(orderOut) });
+  }
+  if (method === 'POST' && pathname === '/api/tablet/status') {
+    const b = await readBody(req);
+    if (b.online !== undefined) await run('UPDATE restaurants SET is_online=? WHERE id=?', [b.online ? 1 : 0, restaurant.id]);
+    if (b.pauseMinutes !== undefined) {
+      const m = Number(b.pauseMinutes); if (!Number.isFinite(m) || m < 0 || m > 480) return send(res, 400, { error: 'Choose a pause from 0 to 480 minutes.' });
+      await run('UPDATE restaurants SET paused_until=? WHERE id=?', [m ? new Date(Date.now() + m * 60000).toISOString() : null, restaurant.id]);
+    }
+    return send(res, 200, { ok: true });
+  }
+  if (method === 'GET' && pathname === '/api/tablet/menu') {
+    const items = await q('SELECT id, name, category, available FROM menu_items WHERE restaurant_id=? ORDER BY category, name', [restaurant.id]);
+    return send(res, 200, { items: items.map(i => ({ id: i.id, name: i.name, category: i.category, available: !!i.available })) });
+  }
+  if (method === 'POST' && pathname === '/api/tablet/availability') {
+    const b = await readBody(req), n = await run('UPDATE menu_items SET available=? WHERE id=? AND restaurant_id=?', [b.available ? 1 : 0, Number(b.id) || 0, restaurant.id]);
+    return n ? send(res, 200, { ok: true }) : send(res, 404, { error: 'Dish not found.' });
   }
   if (method === 'POST' && pathname === '/api/partner/restaurants/switch') {
     const b = await readBody(req), r = await one('SELECT id FROM restaurants WHERE id=? AND owner_id=?', [Number(b.id) || 0, session.user_id]);
@@ -1164,6 +1189,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/uploads/')) { res.writeHead(404); return res.end('Not found'); }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end('Method not allowed'); }
     if (pathname === '/partner') pathname = '/partner.html';
+    if (pathname === '/tablet') pathname = '/tablet.html';
     if (pathname === '/admin') pathname = '/admin.html';
     const target = path.resolve(PUBLIC_DIR, pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, ''));
     if (!target.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
